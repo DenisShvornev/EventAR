@@ -18,7 +18,11 @@ npm run build
 npm run preview
 ```
 
-Папка `dist/` содержит всё приложение. Для телефона разместите её содержимое на статическом HTTPS-сервере. Например, для публичного репозитория на GitHub Free можно поместить файлы сборки в корень отдельной ветки `gh-pages`, добавить пустой `.nojekyll` и выбрать в Settings → Pages источник *Deploy from a branch*, ветку `gh-pages` и каталог `/(root)`. Ссылку на сайт покажет GitHub. Для подготовки на компьютере достаточно localhost. [Условия GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Выбор ветки для публикации](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+### Открыть на телефоне
+
+Готовый редактор доступен по адресу [denisshvornev.github.io/EventAR/](https://denisshvornev.github.io/EventAR/).
+
+В этом репозитории в Settings → Pages → Source выбран **GitHub Actions**. При каждом обновлении ветки `feature/eventar-planner-mvp` GitHub запускает тесты, собирает приложение с Vite и публикует содержимое `dist/`. Ход публикации виден во вкладке Actions в процессе **Publish EventAR to GitHub Pages**. Для самостоятельного размещения подойдёт любой статический HTTPS-сервер, на который можно загрузить содержимое `dist/`.
 
 Откройте приложение на телефоне до выезда. После сообщения **«Готово к открытию без сети»** рабочая сборка кэширована. Откройте и сохраните свой проект в том же браузере. Очистка данных браузера может удалить кэш и проекты. Сделайте независимую копию командой **«Экспорт проекта»**. У сайта нет API для загрузки проектов, регистрации, трекеров, ключей карт или платных AR-компонентов.
 
