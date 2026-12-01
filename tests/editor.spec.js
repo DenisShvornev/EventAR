@@ -1,0 +1,390 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+const fixture = (name) => "examples/" + name;
+async function home(page, lang = "en") {
+  await page.goto("/");
+  await page.locator("#lang").selectOption(lang);
+  await expect(page.locator("#new3D")).toBeVisible();
+}
+async function fromPlan(page, file) {
+  await page.locator("#new2D").click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator("#choosePlan").click();
+  await (await chooser).setFiles(file);
+  await expect(page.locator("#map image")).toHaveCount(1);
+}
+async function setFile(page, button, file) {
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator("#" + button).click();
+  await (await chooser).setFiles(file);
+}
+async function exported(page) {
+  const download = page.waitForEvent("download");
+  await page.locator("#export").click();
+  return JSON.parse(await readFile(await (await download).path(), "utf8"));
+}
+async function geo(page) {
+  const panel = page
+    .locator("details")
+    .filter({ has: page.locator("#editGeo") });
+  if (!(await page.locator("#editGeo").isVisible()))
+    await panel.locator("summary").click();
+  await page.locator("#editGeo").click();
+  for (const [id, val] of [
+    ["latitude", "55.75"],
+    ["longitude", "37.61"],
+    ["bearing", "35"],
+  ])
+    await page.locator("#" + id).fill(val);
+  await page.locator("#geoForm button[type=button]").first().waitFor();
+  await page.locator("#geoForm button.primary").click();
+}
+test("image, calibration, independent instances, orientation and portable project", async ({
+  page,
+  browser,
+}, info) => {
+  await home(page, "ru");
+  await fromPlan(page, fixture("park.png"));
+  await expect(page.locator("#planInfo")).toContainText("Масштаб не проверен");
+  await page.locator("#addObject").click();
+  await page.locator("#asset").selectOption("marquee");
+  await page.locator("#addObject").click();
+  await page.locator("#addObject").click();
+  for (const [key, val] of [
+    ["x", "23"],
+    ["w", "7.5"],
+    ["rotation", "90"],
+  ])
+    await page.locator("#" + key).fill(val);
+  await page.locator("#transform button").first().click();
+  await page.locator("#scale").click();
+  await page.locator("#map").click({ position: { x: 120, y: 120 } });
+  await page.locator("#map").click({ position: { x: 320, y: 120 } });
+  await page.locator("#meters").fill("40");
+  await page.locator("#scaleForm .primary").click();
+  await expect(page.locator("#planInfo")).toContainText("Масштаб уточнён");
+  await page.locator("#threeView").click();
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  await page
+    .locator("#scene canvas")
+    .dragTo(page.locator("#scene canvas"), {
+      sourcePosition: { x: 100, y: 100 },
+      targetPosition: { x: 180, y: 115 },
+    });
+  await page.locator("#topView").click();
+  await expect(page.locator("#map [data-object]")).toHaveCount(3);
+  await geo(page);
+  await page.locator("#projectName").fill("Парк / Park");
+  await page.locator("#save").click();
+  await expect(page.locator("#saveState")).toHaveText(
+    "Сохранено на устройстве",
+  );
+  const p = await exported(page);
+  expect(p.objects[2].rotation).toBe(90);
+  expect(p.objects[2].w).toBe(7.5);
+  expect(p.objects[1].rotation).toBe(0);
+  expect(p.geo.bearing).toBe(35);
+  expect(p.plan.calibrated).toBeTruthy();
+  await page.reload();
+  await page.locator("#recents button").click();
+  expect(await exported(page)).toEqual(p);
+  const phone = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const mobile = await phone.newPage();
+    await mobile.goto(info.project.use.baseURL);
+    await mobile.locator("#lang").selectOption("en");
+    await setFile(mobile, "openFile", {
+      name: "park.eventar.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(p)),
+    });
+    await expect(mobile.locator("#object option")).toHaveCount(3);
+    const copy = await exported(mobile);
+    expect(copy).toEqual({ ...p, id: copy.id });
+    expect(copy.id).not.toBe(p.id);
+    expect(
+      await mobile.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await mobile.locator("#fieldBtn").click();
+    await expect(mobile.locator("#xrState")).toContainText("unavailable");
+    await mobile.locator("#field2D").click();
+    await expect(mobile.locator("#map")).toBeVisible();
+  } finally {
+    await phone.close();
+  }
+});
+test("3D-first textured GLB, floor placement, save, offline reopen and transfer", async ({
+  page,
+  context,
+  browser,
+}, info) => {
+  await home(page);
+  await page.locator("#new3D").click();
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  await setFile(page, "modelFile", fixture("canopy.glb"));
+  await expect(page.locator("#object option")).toHaveCount(1);
+  await expect(page.locator("#w")).toHaveValue("4");
+  await expect(page.locator("#h")).toHaveValue("3");
+  await page.locator("#addObject").click();
+  await page.locator("#move").click();
+  await page.locator("#scene canvas").click({ position: { x: 160, y: 170 } });
+  await expect(page.locator("#move")).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#focus").click();
+  await page.locator("#fit").click();
+  await page.locator("#projectName").fill("Canopy draft");
+  await page.locator("#save").click();
+  await expect(page.locator("#saveState")).toHaveText("Saved on device");
+  const p = await exported(page);
+  expect(p.plan).toBeNull();
+  expect(p.geo).toBeNull();
+  expect(p.assets).toHaveLength(1);
+  expect(Buffer.from(p.assets[0].glb.split(",")[1], "base64")).toEqual(
+    await readFile(fixture("canopy.glb")),
+  );
+  expect(Math.hypot(p.objects[1].x, p.objects[1].z)).toBeGreaterThan(0.1);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator("#recents button").click();
+  await expect(page.locator("#scene canvas")).toBeVisible();
+  expect(await exported(page)).toEqual(p);
+  const other = await browser.newContext();
+  try {
+    const another = await other.newPage();
+    await another.goto(info.project.use.baseURL);
+    await setFile(another, "openFile", {
+      name: "canopy.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(p)),
+    });
+    await expect(another.locator("#scene canvas")).toBeVisible();
+    const copy = await exported(another);
+    expect(copy).toEqual({ ...p, id: copy.id });
+  } finally {
+    await other.close();
+  }
+});
+test("PDF uses its first page and invalid imports preserve the current project in both languages", async ({
+  page,
+}) => {
+  await home(page);
+  await fromPlan(page, fixture("park.pdf"));
+  await expect(page.locator("#planInfo")).toContainText("page 1");
+  await page.locator("#addObject").click();
+  await page.locator("#save").click();
+  await expect(page.locator("#saveState")).toHaveText("Saved on device");
+  const original = await exported(page);
+  for (const [lang, error] of [
+    ["en", "Damaged"],
+    ["ru", "Повреждённый"],
+  ]) {
+    await page.locator("#lang").selectOption(lang);
+    await setFile(page, "editorImport", {
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{"),
+    });
+    await expect(page.locator("#notice")).toContainText(error);
+    await setFile(page, "modelFile", {
+      name: "wrong.obj",
+      mimeType: "text/plain",
+      buffer: Buffer.from("unsupported"),
+    });
+    await expect(page.locator("#notice")).toContainText("glTF");
+    expect(await exported(page)).toEqual(original);
+  }
+  const broken = structuredClone(original);
+  broken.plan.image = "data:image/png;base64,QQ==";
+  await setFile(page, "editorImport", {
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(broken)),
+  });
+  await expect(page.locator("#notice")).toContainText("Повреждённый");
+  expect(await exported(page)).toEqual(original);
+});
+test("field readiness, GPS refusal, poor location, far venue and denied XR request", async ({
+  page,
+}) => {
+  // Only for deterministic permission and readiness branches; no real sensors.
+  await page.addInitScript(() => {
+    let success, fail;
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        watchPosition(s, f) {
+          success = s;
+          fail = f;
+          return 0;
+        },
+        clearWatch() {},
+      },
+    });
+    window.fix = (latitude, longitude, accuracy) =>
+      success({
+        timestamp: Date.now(),
+        coords: { latitude, longitude, accuracy },
+      });
+    window.deny = () => fail({ code: 1 });
+    Object.defineProperty(navigator, "xr", {
+      value: {
+        isSessionSupported: async () => true,
+        requestSession: async () => {
+          throw new DOMException("Denied", "NotAllowedError");
+        },
+      },
+    });
+  });
+  await home(page);
+  await page.locator("#new3D").click();
+  await page.locator("#addObject").click();
+  await page.locator("#fieldBtn").click();
+  await expect(page.locator("#fieldState")).toContainText("unset");
+  await page.locator("#refine").click();
+  await page.locator("#geoDlg button[data-close]").click();
+  expect((await exported(page)).geo).toBeNull();
+  await geo(page);
+  const before = await exported(page);
+  await page.locator("#fieldBtn").click();
+  await page.locator("#locate").click();
+  await page.evaluate(() => window.deny());
+  await expect(page.locator("#fieldState")).toContainText("denied");
+  await expect(page.locator("#startAR")).toBeDisabled();
+  await page.locator("#locate").click();
+  await page.evaluate(() => window.fix(45, 34, 8));
+  await expect(page.locator("#fieldState")).toContainText("far");
+  await expect(page.locator("#startAR")).toBeDisabled();
+  await page.evaluate(() => window.fix(55.75, 37.61, 80));
+  await expect(page.locator("#fieldState")).toContainText("Weak");
+  await page.evaluate(() => window.fix(55.75, 37.61, 5));
+  await expect(page.locator("#startAR")).toBeEnabled();
+  await page.locator("#startAR").click();
+  await expect(page.locator("#xrState")).toContainText("permission denied");
+  await page.locator("#field3D").click();
+  expect(await exported(page)).toEqual(before);
+});
+test("JPEG and WebP files open offline, and PDF page one imports offline", async ({
+  page,
+  context,
+}) => {
+  await home(page);
+  await expect(page.locator("#offline")).toHaveText("Ready to open offline");
+  await context.setOffline(true);
+  for (const [ext, mime] of [
+    ["jpg", "image/jpeg"],
+    ["webp", "image/webp"],
+  ]) {
+    const encoded = await page.evaluate((type) => {
+      const c = document.createElement("canvas");
+      c.width = 80;
+      c.height = 50;
+      c.getContext("2d").fillRect(5, 5, 50, 30);
+      return c.toDataURL(type).split(",")[1];
+    }, mime);
+    await fromPlan(page, {
+      name: "photo." + ext,
+      mimeType: mime,
+      buffer: Buffer.from(encoded, "base64"),
+    });
+    const p = await exported(page);
+    expect(p.plan.width).toBe(80);
+    expect(p.plan.height).toBe(50);
+    page.once("dialog", (d) => d.accept());
+    await page.locator("#homeBtn").click();
+  }
+  await fromPlan(page, fixture("park.pdf"));
+  expect((await exported(page)).plan.page).toBe(1);
+});
+test("a later local edit survives a stale tab, reimport and oversized model", async ({
+  page,
+  context,
+}, info) => {
+  await home(page);
+  await page.locator("#new3D").click();
+  await page.locator("#addObject").click();
+  await page.locator("#save").click();
+  await expect(page.locator("#saveState")).toHaveText("Saved on device");
+  const snapshot = await exported(page);
+  const stale = await context.newPage();
+  await stale.goto(info.project.use.baseURL);
+  await stale.locator("#recents button").click();
+  await page.locator("#projectName").fill("Current venue");
+  await page.locator("#save").click();
+  await expect(page.locator("#saveState")).toHaveText("Saved on device");
+  await stale.locator("#projectName").fill("Other edits");
+  await stale.locator("#save").click();
+  await expect(stale.locator("#notice")).toContainText("Another tab");
+  await setFile(page, "modelFile", {
+    name: "big.glb",
+    mimeType: "model/gltf-binary",
+    buffer: Buffer.alloc(16 * 1024 * 1024 + 1),
+  });
+  await expect(page.locator("#notice")).toContainText("too large");
+  expect((await exported(page)).objects).toEqual(snapshot.objects);
+  await setFile(page, "editorImport", {
+    name: "old.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(snapshot)),
+  });
+  await expect(page.locator("#notice")).toContainText("separate copy");
+  await page.locator("#save").click();
+  await expect(page.locator("#saveState")).toHaveText("Saved on device");
+  await page.locator("#homeBtn").click();
+  await expect(page.locator("#recents button")).toHaveCount(2);
+  await page
+    .locator("#recents button")
+    .filter({ hasText: "Current venue" })
+    .click();
+  await expect(page.locator("#projectName")).toHaveValue("Current venue");
+});
+test("missing WebGL falls back to an editable top view on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.includes("webgl") ? null : get.call(this, type, ...args);
+    };
+  });
+  await home(page, "ru");
+  await page.locator("#new3D").click();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#notice")).toContainText("3D недоступен");
+  await page.locator("#addObject").click();
+  await page.locator("#move").click();
+  await page.locator("#map").click({ position: { x: 50, y: 80 } });
+  const p = await exported(page);
+  expect(p.objects[0].x).not.toBe(0);
+  await page.locator("#remove").click();
+  await expect(page.locator("#map [data-object]")).toHaveCount(0);
+});
+
+test("fit and selection cover sites spanning 100, 500 and 1250 metres", async ({page}) => {
+  await home(page);
+  await page.locator("#new3D").click();
+  await page.locator("#addObject").click();
+  await page.locator("#asset").selectOption("marquee");
+  await page.locator("#addObject").click();
+  await page.locator("#topView").click();
+  for (const extent of [100, 500, 1250]) {
+    await page.locator("#x").fill(String(extent));
+    await page.locator("#z").fill(String(extent));
+    await page.locator("#transform button").first().click();
+    await page.locator("#fit").click();
+    const footprint = page.locator("#map [data-object]").last();
+    await expect(footprint).toBeInViewport();
+    await page.locator("#focus").click();
+    await expect(footprint).toBeInViewport();
+    const p = await exported(page);
+    expect([p.objects[1].x, p.objects[1].z]).toEqual([extent,extent]);
+  }
+  await page.locator("#threeView").click();
+  await page.locator("#focus").click();
+  await expect(page.locator("#scene canvas")).toBeVisible();
+});

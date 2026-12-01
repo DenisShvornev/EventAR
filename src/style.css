@@ -1,0 +1,321 @@
+:root {
+  font:
+    16px/1.45 "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: #21382f;
+  background: #f5f7f4;
+  accent-color: #245e4e;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+}
+header,
+.projectbar,
+.tools,
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+header {
+  background: #193f35;
+  color: white;
+  padding: 0.7rem clamp(1rem, 4vw, 4rem);
+  justify-content: space-between;
+}
+.brand {
+  font-size: 1.16rem;
+  letter-spacing: -0.03em;
+}
+.mark {
+  color: #edd191;
+  font-size: 1.5rem;
+  vertical-align: middle;
+}
+.locale {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+}
+button,
+select,
+input {
+  font: inherit;
+  border: 1px solid #acbcb3;
+  border-radius: 0.34rem;
+  background: white;
+  color: #20392f;
+  padding: 0.43rem 0.62rem;
+  max-width: 100%;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover:enabled,
+button[aria-pressed="true"] {
+  background: #e2eee8;
+  border-color: #528577;
+}
+button.primary {
+  color: white;
+  background: #225c4b;
+  border-color: #225c4b;
+}
+button.primary:hover:enabled {
+  background: #184738;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #b27b21;
+  outline-offset: 2px;
+}
+#home {
+  max-width: 65rem;
+  margin: clamp(1rem, 5vw, 5rem) auto;
+  padding: 0 1.2rem;
+}
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.7rem);
+  line-height: 1.1;
+  margin: 0.6em 0 0.3em;
+}
+h2 {
+  font-size: 1.24rem;
+  margin: 0.5rem 0;
+}
+p {
+  margin: 0.5rem 0 1rem;
+}
+.start-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin: 1.7rem 0;
+}
+.start-options article,
+#home section,
+aside details,
+dialog {
+  background: white;
+  border: 1px solid #c8d3cc;
+  border-radius: 0.55rem;
+  padding: 1.2rem;
+}
+.start-options article {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+}
+.start-options button {
+  margin-top: auto;
+}
+.hint,
+small,
+.caption,
+#recents time {
+  font-size: 0.84rem;
+  color: #486054;
+}
+.hint {
+  margin: 0.65rem 0;
+}
+#recents {
+  margin: 0.6rem 0;
+  display: grid;
+  gap: 0.4rem;
+}
+#recents button {
+  text-align: left;
+}
+#editor {
+  padding: 0.75rem clamp(0.5rem, 2vw, 2rem);
+}
+.projectbar {
+  margin-bottom: 0.75rem;
+}
+.projectbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.projectbar input {
+  width: 12rem;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  gap: 0.8rem;
+  align-items: start;
+}
+.viewport {
+  position: sticky;
+  top: 0.35rem;
+  background: #fff;
+  border: 1px solid #c8d3cc;
+  border-radius: 0.45rem;
+  overflow: hidden;
+}
+.viewport > .tools,
+.caption {
+  padding: 0.45rem;
+}
+.caption {
+  justify-content: space-between;
+}
+.surface {
+  height: clamp(24rem, 65vh, 52rem);
+  background: #eaf0eb;
+  overflow: hidden;
+}
+#map,
+#scene,
+#scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+aside {
+  display: grid;
+  gap: 0.5rem;
+}
+aside details {
+  padding: 0.7rem;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+summary + * {
+  margin-top: 0.65rem;
+}
+label {
+  display: block;
+}
+aside label,
+dialog label {
+  margin: 0.45rem 0;
+}
+aside input,
+aside select,
+dialog input {
+  display: block;
+  width: 100%;
+}
+.number-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.15rem 0.4rem;
+}
+.number-grid label {
+  font-size: 0.84rem;
+}
+dialog {
+  max-width: min(28rem, 94vw);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #172d2585;
+}
+#field {
+  max-width: 46rem;
+  margin: auto;
+  padding: 1.1rem;
+}
+#field .tools {
+  margin: 0.7rem 0;
+}
+#fieldState,
+#xrState {
+  font-weight: 600;
+}
+#field.immersive {
+  background: transparent;
+  color: white;
+  margin: 0;
+  padding: 0.5rem;
+  width: 100%;
+}
+.immersive h1,
+.immersive .field-help,
+.immersive #fieldAnchor,
+.immersive details {
+  display: none;
+}
+.immersive p {
+  width: fit-content;
+  background: #16332ce6;
+  padding: 0.25rem 0.5rem;
+}
+.immersive button {
+  font-size: 0.85rem;
+}
+#notice {
+  position: fixed;
+  bottom: 0.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #183e34;
+  color: white;
+  padding: 0.65rem 1rem;
+  border-radius: 0.45rem;
+  max-width: min(36rem, 94vw);
+  width: max-content;
+  box-shadow: 0 2px 8px #0002;
+  z-index: 5;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .workspace {
+    display: block;
+  }
+  .viewport {
+    position: relative;
+    top: 0;
+    margin-bottom: 0.6rem;
+  }
+  .surface {
+    height: 43svh;
+    min-height: 14rem;
+  }
+  .start-options {
+    grid-template-columns: 1fr;
+  }
+  .start-options article {
+    padding: 0.9rem;
+  }
+  .projectbar {
+    gap: 0.3rem;
+  }
+  .projectbar label span,
+  .locale span {
+    display: none;
+  }
+  .projectbar input {
+    width: 9rem;
+  }
+  button {
+    min-height: 2.35rem;
+  }
+  .tools {
+    gap: 0.3rem;
+  }
+  #home {
+    margin-top: 1.5rem;
+  }
+}
