@@ -5,7 +5,6 @@ import {
   createObject,
   presets,
   calibrate,
-  checkGeo,
   check,
   validate,
 } from "./project.js";
@@ -57,10 +56,6 @@ const field = new Field({
   back: (v) => {
     $("editor").hidden = false;
     switchView(v);
-  },
-  refine: () => {
-    $("editor").hidden = false;
-    geoDialog();
   },
   exportFile: download,
 });
@@ -223,10 +218,6 @@ function render() {
         .filter(Boolean)
         .join(" · ")
     : t("noPlan");
-  const g = project.geo;
-  $("geoInfo").textContent = g
-    ? t("storedGeo") + " · " + g.lat + ", " + g.lon + " · ↑ " + g.bearing + "°"
-    : t("noGeo");
   $("gesture").textContent = t(
     map.mode === "scale"
       ? map.points.length
@@ -321,13 +312,6 @@ function add(asset) {
   selected = o.id;
   resetTool();
   changed();
-}
-function geoDialog() {
-  const g = project.geo;
-  $("latitude").value = g?.lat ?? "";
-  $("longitude").value = g?.lon ?? "";
-  $("bearing").value = g?.bearing ?? 0;
-  $("geoDlg").showModal();
 }
 function download() {
   try {
@@ -451,23 +435,6 @@ $("projectName").onblur = () => {
 $("fieldBtn").onclick = () => {
   $("editor").hidden = true;
   field.open(project, models);
-};
-$("editGeo").onclick = geoDialog;
-$("geoForm").onsubmit = (e) => {
-  e.preventDefault();
-  const g = {
-    lat: $("latitude").valueAsNumber,
-    lon: $("longitude").valueAsNumber,
-    bearing: $("bearing").valueAsNumber,
-  };
-  try {
-    checkGeo(g);
-    project.geo = g;
-    $("geoDlg").close();
-    changed();
-  } catch {
-    notice("badGeo");
-  }
 };
 $("scale").onclick = () => {
   if (map.mode === "scale") {

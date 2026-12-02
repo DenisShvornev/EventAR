@@ -156,29 +156,20 @@
             <button id="scale" data-t="scale"></button>
             <p class="hint" data-t="planHelp"></p>
           </details>
-          <details>
-            <summary data-t="site"></summary>
-            <p id="geoInfo"></p>
-            <button id="editGeo" data-t="refine"></button>
-          </details>
         </aside>
       </div>
     </main>
     <section id="field" hidden>
       <h1 data-t="fieldBtn"></h1>
-      <p id="fieldAnchor"></p>
       <p class="field-help" id="fieldScale"></p>
-      <p id="fieldState" role="status"></p>
       <p id="xrState" role="status"></p>
       <p class="field-help" data-t="fieldHelp"></p>
       <div class="tools">
-        <button id="locate" data-t="locate"></button
-        ><button class="primary" id="startAR" data-t="startAR"></button>
+        <button class="primary" id="startAR" data-t="startAR"></button>
       </div>
       <div class="tools">
         <button id="field2D" data-t="backPlan"></button
         ><button id="field3D" data-t="open3D"></button
-        ><button id="refine" data-t="refine"></button
         ><button id="fieldExport" data-t="export"></button>
       </div>
       <details>
@@ -186,46 +177,6 @@
         <ul id="fieldObjects"></ul>
       </details>
     </section>
-    <dialog id="geoDlg">
-      <form id="geoForm">
-        <h2 data-t="site"></h2>
-        <p data-t="geoHelp"></p>
-        <label
-          ><span data-t="lat"></span
-          ><input
-            id="latitude"
-            type="number"
-            min="-90"
-            max="90"
-            step="any"
-            required
-        /></label>
-        <label
-          ><span data-t="lon"></span
-          ><input
-            id="longitude"
-            type="number"
-            min="-180"
-            max="180"
-            step="any"
-            required
-        /></label>
-        <label
-          ><span data-t="bearing"></span
-          ><input
-            id="bearing"
-            type="number"
-            min="0"
-            max="359.999999"
-            step="any"
-            required
-        /></label>
-        <div class="tools">
-          <button class="primary" data-t="apply"></button
-          ><button type="button" data-close="geoDlg" data-t="cancel"></button>
-        </div>
-      </form>
-    </dialog>
     <dialog id="scaleDlg">
       <form id="scaleForm">
         <h2 data-t="scale"></h2>

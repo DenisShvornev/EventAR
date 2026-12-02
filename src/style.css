@@ -240,7 +240,6 @@ dialog::backdrop {
 #field .tools {
   margin: 0.7rem 0;
 }
-#fieldState,
 #xrState {
   font-weight: 600;
 }
@@ -253,7 +252,6 @@ dialog::backdrop {
 }
 .immersive h1,
 .immersive .field-help,
-.immersive #fieldAnchor,
 .immersive details {
   display: none;
 }

@@ -1,14 +1,11 @@
 import * as T from "three";
 import { layoutObjects, light } from "./scene.js";
-import { registerSite } from "./alignment.js";
+import { createSessionOrigin } from "./alignment.js";
 
-// A new local-floor session has no geographic heading. The operator looks
-// along plan-up when starting. Register once, then use XR tracking for motion.
 export async function walkAR({
   overlay,
   project,
   models,
-  position,
   onPose,
   onEnd,
 }) {
@@ -41,7 +38,9 @@ export async function walkAR({
     layoutObjects(site, project, models);
     const camera = new T.PerspectiveCamera(60, 1, 0.05, 10000);
     session.updateRenderState({ depthNear: 0.05, depthFar: 10000 });
+    const registerSite = createSessionOrigin();
     let aligned = false;
+    site.visible = false;
     space.addEventListener("reset", () => {
       onPose("resetXR");
       session.end().catch(cleanup);
@@ -65,7 +64,7 @@ export async function walkAR({
             orientation.w,
           ),
         );
-        const anchor = registerSite(viewer, forward, position);
+        const anchor = registerSite(viewer, forward);
         if (anchor) {
           site.rotation.y = anchor.yaw;
           site.position.set(anchor.x, 0, anchor.z);
@@ -73,7 +72,7 @@ export async function walkAR({
         }
       }
       site.visible = tracked && aligned;
-      onPose(site.visible ? "xrApprox" : "lostPose");
+      onPose(site.visible ? "xrTracking" : tracked ? "lookForward" : "lostPose");
       renderer.render(scene, camera);
     });
     return session;

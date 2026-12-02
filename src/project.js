@@ -65,10 +65,11 @@ export function validate(p) {
         /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b.image),
     );
   }
-  if (p.geo !== null) checkGeo(p.geo);
+  // Version 1 archives can contain a geographic anchor from the original editor.
+  if (p.geo != null) checkGeo(p.geo);
   return p;
 }
-export function checkGeo(g) {
+function checkGeo(g) {
   check(
     g &&
       [g.lat, g.lon, g.bearing].every(isNumber) &&

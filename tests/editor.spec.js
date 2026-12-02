@@ -23,22 +23,6 @@ async function exported(page) {
   await page.locator("#export").click();
   return JSON.parse(await readFile(await (await download).path(), "utf8"));
 }
-async function geo(page) {
-  const panel = page
-    .locator("details")
-    .filter({ has: page.locator("#editGeo") });
-  if (!(await page.locator("#editGeo").isVisible()))
-    await panel.locator("summary").click();
-  await page.locator("#editGeo").click();
-  for (const [id, val] of [
-    ["latitude", "55.75"],
-    ["longitude", "37.61"],
-    ["bearing", "35"],
-  ])
-    await page.locator("#" + id).fill(val);
-  await page.locator("#geoForm button[type=button]").first().waitFor();
-  await page.locator("#geoForm button.primary").click();
-}
 test("image, calibration, independent instances, orientation and portable project", async ({
   page,
   browser,
@@ -73,7 +57,6 @@ test("image, calibration, independent instances, orientation and portable projec
     });
   await page.locator("#topView").click();
   await expect(page.locator("#map [data-object]")).toHaveCount(3);
-  await geo(page);
   await page.locator("#projectName").fill("Парк / Park");
   await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText(
@@ -83,7 +66,7 @@ test("image, calibration, independent instances, orientation and portable projec
   expect(p.objects[2].rotation).toBe(90);
   expect(p.objects[2].w).toBe(7.5);
   expect(p.objects[1].rotation).toBe(0);
-  expect(p.geo.bearing).toBe(35);
+  expect(p.geo).toBeNull();
   expect(p.plan.calibrated).toBeTruthy();
   await page.reload();
   await page.locator("#recents button").click();
@@ -209,64 +192,41 @@ test("PDF uses its first page and invalid imports preserve the current project i
   await expect(page.locator("#notice")).toContainText("Повреждённый");
   expect(await exported(page)).toEqual(original);
 });
-test("field readiness, GPS refusal, poor location, far venue and denied XR request", async ({
-  page,
-}) => {
-  // Only for deterministic permission and readiness branches; no real sensors.
+test("current and legacy projects can request AR from the origin with location blocked", async ({ page }) => {
   await page.addInitScript(() => {
-    let success, fail;
+    window.locationReads = 0;
     Object.defineProperty(navigator, "geolocation", {
-      value: {
-        watchPosition(s, f) {
-          success = s;
-          fail = f;
-          return 0;
-        },
-        clearWatch() {},
+      get() {
+        window.locationReads++;
+        throw new Error("Location blocked");
       },
     });
-    window.fix = (latitude, longitude, accuracy) =>
-      success({
-        timestamp: Date.now(),
-        coords: { latitude, longitude, accuracy },
-      });
-    window.deny = () => fail({ code: 1 });
-    Object.defineProperty(navigator, "xr", {
-      value: {
-        isSessionSupported: async () => true,
-        requestSession: async () => {
-          throw new DOMException("Denied", "NotAllowedError");
-        },
-      },
-    });
+    Object.defineProperty(navigator, "xr", { value: {
+      isSessionSupported: async () => true,
+      requestSession: async () => { throw new DOMException("Denied", "NotAllowedError"); },
+    }});
   });
   await home(page);
   await page.locator("#new3D").click();
   await page.locator("#addObject").click();
-  await page.locator("#fieldBtn").click();
-  await expect(page.locator("#fieldState")).toContainText("unset");
-  await page.locator("#refine").click();
-  await page.locator("#geoDlg button[data-close]").click();
-  expect((await exported(page)).geo).toBeNull();
-  await geo(page);
-  const before = await exported(page);
-  await page.locator("#fieldBtn").click();
-  await page.locator("#locate").click();
-  await page.evaluate(() => window.deny());
-  await expect(page.locator("#fieldState")).toContainText("denied");
-  await expect(page.locator("#startAR")).toBeDisabled();
-  await page.locator("#locate").click();
-  await page.evaluate(() => window.fix(45, 34, 8));
-  await expect(page.locator("#fieldState")).toContainText("far");
-  await expect(page.locator("#startAR")).toBeDisabled();
-  await page.evaluate(() => window.fix(55.75, 37.61, 80));
-  await expect(page.locator("#fieldState")).toContainText("Weak");
-  await page.evaluate(() => window.fix(55.75, 37.61, 5));
-  await expect(page.locator("#startAR")).toBeEnabled();
-  await page.locator("#startAR").click();
-  await expect(page.locator("#xrState")).toContainText("permission denied");
-  await page.locator("#field3D").click();
-  expect(await exported(page)).toEqual(before);
+  const project = await exported(page);
+  const legacy = { ...project, geo: { lat: -28, lon: 150, bearing: 90 } };
+  for (const p of [project, legacy]) {
+    if (p === legacy) {
+      page.once("dialog", dialog => dialog.accept());
+      await setFile(page, "editorImport", {name: "legacy.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(p))});
+      await expect(page.locator("#notice")).toContainText("separate copy");
+    }
+    await page.locator("#fieldBtn").click();
+    await expect(page.locator("#startAR")).toBeEnabled();
+    await page.locator("#startAR").click();
+    await expect(page.locator("#xrState")).toContainText("permission denied");
+    await page.locator("#field3D").click();
+    const after = await exported(page);
+    expect(after.objects).toEqual(p.objects);
+    expect(after.geo).toEqual(p.geo);
+  }
+  expect(await page.evaluate(() => window.locationReads)).toBe(0);
 });
 test("JPEG and WebP files open offline, and PDF page one imports offline", async ({
   page,

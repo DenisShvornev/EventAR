@@ -6,10 +6,7 @@ import {
   validate,
   calibrate,
   bounds,
-  checkGeo,
 } from "../src/project.js";
-import { sitePosition, quality, outside } from "../src/geo.js";
-const eq = (a, b) => assert.ok(Math.abs(a - b) < 0.001, `${a} vs ${b}`);
 test("standalone 3D draft round trips with independent instances", () => {
   const p = makeProject("Park");
   p.objects = Array.from({ length: 3 }, () =>
@@ -47,41 +44,11 @@ test("invalid input, duplicate ids and missing assets rejected", () => {
   ])
     assert.throws(() => validate({ ...p, ...bad }));
 });
-test("geographic anchor at true north, east and across the antimeridian", () => {
-  const step = 180 / (Math.PI * 6371008.8);
-  for (const metres of [100, 500, 1250]) {
-    const g = { lat: 0, lon: 179.9999, bearing: 0 };
-    const fix = {
-      latitude: 0,
-      longitude: ((g.lon + metres * step + 180) % 360) - 180,
-    };
-    eq(sitePosition(g, fix).x, metres);
-    eq(sitePosition({ ...g, bearing: 90 }, fix).z, -metres);
-    eq(
-      sitePosition(g, { latitude: metres * step, longitude: g.lon }).z,
-      -metres,
-    );
-  }
-  assert.throws(() => checkGeo({ lat: 0, lon: 0, bearing: 360 }));
-});
-test("distance to venue includes distant instances, not just its origin", () => {
-  const p = makeProject("Park");
-  p.objects = [createObject("stage", "Far", [10, 3, 7], 800, 30)];
-  assert.equal(outside({ x: 795, z: 30 }, bounds(p)), false);
-  assert.equal(outside({ x: 1500, z: 30 }, bounds(p)), true);
-});
-test("stale or absent position never reports known accuracy", () => {
-  assert.equal(quality(null), "unknown");
-  assert.equal(
-    quality({ timestamp: 10, coords: { accuracy: 1 } }, 40000),
-    "unknown",
-  );
-  assert.equal(
-    quality({ timestamp: 10, coords: { accuracy: 90 } }, 11),
-    "weak",
-  );
-  assert.equal(
-    quality({ timestamp: 10, coords: { accuracy: 3 } }, 11),
-    "approx",
-  );
+test("version 1 imports preserve optional legacy metadata and local object positions", () => {
+  const p = makeProject("Legacy");
+  p.objects = [createObject("stage", "Stage", [8, 2, 4], 20, -40)];
+  p.geo = { lat: 55, lon: 37, bearing: 123 };
+  assert.deepEqual(validate(structuredClone(p)), p);
+  delete p.geo;
+  assert.deepEqual(validate(structuredClone(p)), p);
 });

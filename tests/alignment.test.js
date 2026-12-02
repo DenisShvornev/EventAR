@@ -1,25 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerSite } from "../src/alignment.js";
-const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8);
-test("registered site maps the observer to the starting XR position and preserves distance and heading", () => {
-  const start = { x: 22, z: -50 },
-    viewer = { x: 8, z: 3 };
-  for (const gaze of [
-    { x: 1, z: 0 },
-    { x: 0, z: -1 },
-    { x: 0.6, z: 0.8 },
-  ]) {
-    const site = registerSite(viewer, gaze, start);
-    const world = (p) => ({
-      x: site.x + Math.cos(site.yaw) * p.x + Math.sin(site.yaw) * p.z,
-      z: site.z - Math.sin(site.yaw) * p.x + Math.cos(site.yaw) * p.z,
-    });
-    near(world(start).x, viewer.x);
-    near(world(start).z, viewer.z);
-    const far = world({ x: start.x, z: start.z - 500 });
-    near(far.x - viewer.x, gaze.x * 500);
-    near(far.z - viewer.z, gaze.z * 500);
+import { createSessionOrigin } from "../src/alignment.js";
+
+test("the plan starts at the viewer's feet and plan-up follows initial gaze", () => {
+  for (const forward of [{ x: 1, z: 0 }, { x: 0, z: -1 }, { x: 0.6, z: 0.8 }]) {
+    const register = createSessionOrigin();
+    const anchor = register({ x: 8, y: 1.65, z: -4 }, forward);
+    assert.deepEqual([anchor.x, anchor.z], [8, -4]);
+    assert.ok(Math.abs(-Math.sin(anchor.yaw) - forward.x) < 1e-8);
+    assert.ok(Math.abs(-Math.cos(anchor.yaw) - forward.z) < 1e-8);
+    assert.equal(register({ x: 50, z: 10 }, { x: 0, z: 1 }), anchor);
   }
-  assert.equal(registerSite(viewer, { x: 0, z: 0 }, start), null);
+});
+test("looking down delays only heading, and a new session starts at its own position", () => {
+  const first = createSessionOrigin();
+  assert.equal(first({ x: 4, z: 5 }, { x: 0, z: 0 }), undefined);
+  const a = first({ x: 7, z: 9 }, { x: 1, z: 0 });
+  assert.deepEqual([a.x, a.z], [4, 5]);
+  const b = createSessionOrigin()({ x: 7, z: 9 }, { x: -1, z: 0 });
+  assert.deepEqual([b.x, b.z], [7, 9]);
+  assert.notEqual(a.yaw, b.yaw);
 });
