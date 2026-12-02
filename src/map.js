@@ -63,7 +63,8 @@ export class PlanView {
     const pos = this.world(e);
     if (this.mode === "move") this.actions.place(pos);
     else if (Math.hypot(e.clientX - d.px, e.clientY - d.py) < 6) {
-      if (this.mode === "scale") this.actions.point(pos);
+      if (this.mode === "north") this.actions.northPoint(pos);
+      else if (this.mode === "scale") this.actions.point(pos);
       else if (d.id) this.actions.select(d.id);
     }
   }

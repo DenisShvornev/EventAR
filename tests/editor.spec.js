@@ -348,3 +348,57 @@ test("fit and selection cover sites spanning 100, 500 and 1250 metres", async ({
   await page.locator("#focus").click();
   await expect(page.locator("#scene canvas")).toBeVisible();
 });
+test("north can be marked or typed and survives save and transfer", async ({page}) => {
+  await home(page);
+  await page.locator("#new3D").click();
+  await page.locator("#addObject").click();
+  const original = await exported(page);
+  await page.locator("#northPanel summary").click();
+  await page.locator("#pickNorth").click();
+  await page.locator("#map").click({position:{x:120,y:140}});
+  await page.locator("#map").click({position:{x:200,y:140}});
+  await expect(page.locator("#northAngle")).toHaveValue("90");
+  await expect(page.locator("#northArrow")).toHaveCSS("transform", "matrix(0, 1, -1, 0, 0, 0)");
+  await page.locator("#northAngle").fill("32.5");
+  await page.locator("#northForm button").first().click();
+  await page.locator("#save").click();
+  await expect(page.locator("#saveState")).toHaveText("Saved on device");
+  await page.reload();
+  await page.locator("#recents button").click();
+  const stored = await exported(page);
+  expect(stored.northAngle).toBe(32.5);
+  expect(stored.objects).toEqual(original.objects);
+  await setFile(page,"editorImport",{name:"north.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(stored))});
+  await expect(page.locator("#notice")).toContainText("separate copy");
+  expect((await exported(page)).northAngle).toBe(32.5);
+  const bad = {...stored, northAngle:360};
+  await setFile(page,"editorImport",{name:"bad.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(bad))});
+  await expect(page.locator("#notice")).toContainText("Damaged");
+  expect((await exported(page)).northAngle).toBe(32.5);
+});
+test("compass permission denial leaves manual north alignment and AR available", async ({page}) => {
+  await page.addInitScript(() => {
+    window.compassRequests = [];
+    Object.defineProperty(window, "DeviceOrientationEvent", {value: {
+      requestPermission: async absolute => {
+        window.compassRequests.push(absolute);
+        return "denied";
+      }
+    }});
+    Object.defineProperty(navigator, "xr", {value: {isSessionSupported: async () => true}});
+  });
+  await home(page, "ru");
+  await page.locator("#new3D").click();
+  await page.locator("#fieldBtn").click();
+  await page.locator("#compassSettings summary").click();
+  await page.locator("#compassForm button").click();
+  expect(await page.evaluate(() => window.compassRequests)).toEqual([]);
+  await page.locator("#headingCorrection").fill("-7");
+  await page.locator("#compassForm button").click();
+  await expect(page.locator("#compassState")).toContainText("Компас недоступен");
+  expect(await page.evaluate(() => window.compassRequests)).toEqual([true]);
+  await expect(page.locator("#startAR")).toBeEnabled();
+  await expect(page.locator('[data-t="fieldHelp"]')).toContainText("истинному северу");
+  await page.locator("#field2D").click();
+  await expect(page.locator("#map")).toBeVisible();
+});

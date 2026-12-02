@@ -17,6 +17,7 @@ import {
   readProject,
 } from "./storage.js";
 import { builtins } from "./presets.js";
+import { planNorth } from "./alignment.js";
 import { PlanView } from "./map.js";
 import { SceneView } from "./scene.js";
 import { Field } from "./field.js";
@@ -47,6 +48,16 @@ const map = new PlanView($("map"), {
   select,
   place,
   point,
+  northPoint(pos) {
+    if (!map.points.length) {
+      map.points.push(pos);
+      render();
+      return;
+    }
+    const dx = pos.x - map.points[0].x, dz = pos.z - map.points[0].z;
+    if (Math.hypot(dx, dz) * map.zoom < 3) return;
+    setNorth((Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360);
+  },
   grid: (n) => {
     $("gridLabel").textContent = t("grid") + " " + n + " " + t("m");
   },
@@ -218,8 +229,12 @@ function render() {
         .filter(Boolean)
         .join(" · ")
     : t("noPlan");
+  const north = planNorth(project);
+  $("northAngle").value = String(Number(north.toFixed(5)));
+  if (view === "2d") showNorth(north);
+  $("pickNorth").setAttribute("aria-pressed", String(map.mode === "north"));
   $("gesture").textContent = t(
-    map.mode === "scale"
+    map.mode === "north" ? (map.points.length ? "northSecond" : "northFirst") : map.mode === "scale"
       ? map.points.length
         ? "pointTwo"
         : "pointOne"
@@ -241,6 +256,9 @@ function render() {
       t("grid") + " " + scene.grid.scale.x * 10 + " " + t("m");
   }
 }
+function showNorth(angle) {
+  $("northArrow").style.transform = "rotate(" + angle + "deg)";
+}
 function switchView(next, fit = false) {
   const previous = view;
   view = next;
@@ -251,7 +269,7 @@ function switchView(next, fit = false) {
   $("map").toggleAttribute("hidden", next !== "2d");
   if (next === "3d" && !scene) {
     try {
-      scene = new SceneView($("scene"), { select, place });
+      scene = new SceneView($("scene"), { select, place, compass: showNorth });
     } catch {
       notice("noWebGL");
       switchView("2d", true);
@@ -271,6 +289,24 @@ function select(id) {
   resetTool();
   render();
 }
+function setNorth(degrees) {
+  project.northAngle = degrees % 360;
+  resetTool();
+  changed();
+}
+$("northForm").onsubmit = event => {
+  event.preventDefault();
+  setNorth($("northAngle").valueAsNumber);
+};
+$("pickNorth").onclick = () => {
+  if (map.mode === "north") resetTool();
+  else {
+    switchView("2d");
+    map.mode = "north";
+    $("map").scrollIntoView({block: "nearest"});
+  }
+  render();
+};
 function place(pos) {
   const o = selectedObject();
   if (o) {

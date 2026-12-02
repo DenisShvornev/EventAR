@@ -317,3 +317,26 @@ dialog::backdrop {
     margin-top: 1.5rem;
   }
 }
+.surface { position: relative; }
+#northBadge {
+  position: absolute;
+  right: .6rem;
+  top: .6rem;
+  display: grid;
+  justify-items: center;
+  padding: .2rem .55rem;
+  border-radius: .4rem;
+  background: #fffffff0;
+  color: #184738;
+  line-height: 1;
+  pointer-events: none;
+}
+#northArrow { font-size: 1.65rem; }
+#arNorth {
+  width: fit-content;
+  border-radius: .4rem;
+  padding: .2rem .55rem;
+  background: #16332ce6;
+  color: white;
+}
+#arNorthArrow { display: inline-block; font-size: 1.4rem; }

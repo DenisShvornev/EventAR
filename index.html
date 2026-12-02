@@ -68,6 +68,7 @@
           <div class="surface">
             <svg id="map" role="img" aria-label="2D"></svg>
             <div id="scene" hidden></div>
+            <div id="northBadge" aria-hidden="true"><b>N</b><span id="northArrow">↑</span></div>
           </div>
           <div class="caption">
             <span id="gesture"></span><span id="gridLabel"></span>
@@ -149,6 +150,14 @@
               <small id="distances"></small>
             </form>
           </details>
+          <details id="northPanel">
+            <summary data-t="planNorth"></summary>
+            <p class="hint" data-t="northHelp"></p>
+            <form id="northForm">
+              <label><span data-t="northAngleLabel"></span><input id="northAngle" type="number" step="any" min="0" max="360" required></label>
+              <div class="tools"><button data-t="apply"></button><button type="button" id="pickNorth" data-t="pickNorth"></button></div>
+            </form>
+          </details>
           <details id="planPanel">
             <summary data-t="planScale"></summary>
             <p id="planInfo"></p>
@@ -164,6 +173,17 @@
       <p class="field-help" id="fieldScale"></p>
       <p id="xrState" role="status"></p>
       <p class="field-help" data-t="fieldHelp"></p>
+      <details class="field-help" id="compassSettings">
+        <summary data-t="useCompass"></summary>
+        <p data-t="correctionHelp"></p>
+        <form id="compassForm">
+          <label><span data-t="correction"></span><input id="headingCorrection" type="number" min="-180" max="180" step="any" required></label>
+          <button data-t="enableCompass"></button>
+        </form>
+        <p id="compassState" role="status"></p>
+      </details>
+      <div id="arNorth" hidden aria-hidden="true"><b>N</b> <span id="arNorthArrow">↑</span></div>
+      <button id="sightNorth" hidden data-t="confirmNorth"></button>
       <div class="tools">
         <button class="primary" id="startAR" data-t="startAR"></button>
       </div>

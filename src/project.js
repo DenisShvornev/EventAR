@@ -16,6 +16,7 @@ export const makeProject = (name) => ({
   name,
   plan: null,
   geo: null,
+  northAngle: 0,
   assets: [],
   objects: [],
 });
@@ -30,6 +31,7 @@ export function validate(p) {
     p?.format === FORMAT && p.version === 1 && label(p.id) && label(p.name),
   );
   check(Array.isArray(p.assets) && Array.isArray(p.objects));
+  if ("northAngle" in p) check(isNumber(p.northAngle) && p.northAngle >= 0 && p.northAngle < 360);
   const ids = new Set(Object.keys(presets));
   for (const a of p.assets) {
     check(

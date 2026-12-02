@@ -1,5 +1,6 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { planNorth } from "./alignment.js";
 import { bounds } from "./project.js";
 
 export function layoutObjects(group, p, models) {
@@ -164,6 +165,12 @@ export class SceneView {
     if (obj) this.actions.select(obj.userData.id);
   }
   render() {
-    if (this.host.clientWidth) this.renderer.render(this.scene, this.camera);
+    if (!this.host.clientWidth) return;
+    if (this.p) {
+      const forward = this.camera.getWorldDirection(new T.Vector3());
+      const bearing = Math.atan2(forward.x, -forward.z) * 180 / Math.PI;
+      this.actions.compass(planNorth(this.p) - bearing);
+    }
+    this.renderer.render(this.scene, this.camera);
   }
 }

@@ -1,11 +1,13 @@
 import * as T from "three";
 import { layoutObjects, light } from "./scene.js";
-import { createSessionOrigin } from "./alignment.js";
+import { createSessionOrigin, planNorth } from "./alignment.js";
 
 export async function walkAR({
   overlay,
   project,
   models,
+  getHeading,
+  showNorth,
   onPose,
   onEnd,
 }) {
@@ -38,7 +40,11 @@ export async function walkAR({
     layoutObjects(site, project, models);
     const camera = new T.PerspectiveCamera(60, 1, 0.05, 10000);
     session.updateRenderState({ depthNear: 0.05, depthFar: 10000 });
-    const registerSite = createSessionOrigin();
+    const northAngle = planNorth(project);
+    const registerSite = createSessionOrigin(northAngle);
+    const forward = new T.Vector3();
+    const rotation = new T.Quaternion();
+    let alignmentStatus = "aimNorth";
     let aligned = false;
     site.visible = false;
     space.addEventListener("reset", () => {
@@ -54,17 +60,15 @@ export async function walkAR({
         !!pose &&
         !pose.emulatedPosition &&
         session.visibilityState === "visible";
-      if (tracked && !aligned) {
+      if (tracked) {
         const { orientation, position: viewer } = pose.transform;
-        const forward = new T.Vector3(0, 0, -1).applyQuaternion(
-          new T.Quaternion(
-            orientation.x,
-            orientation.y,
-            orientation.z,
-            orientation.w,
-          ),
-        );
-        const anchor = registerSite(viewer, forward);
+        rotation.set(orientation.x, orientation.y, orientation.z, orientation.w);
+        forward.set(0, 0, -1).applyQuaternion(rotation);
+        const reading = getHeading(performance.now(), aligned);
+        const horizontal = Math.hypot(forward.x, forward.z) > 0.25;
+        const anchor = registerSite(viewer, forward, reading?.heading, reading?.manual);
+        if (reading && horizontal) alignmentStatus = reading.manual ? "northSighted" : "northCompass";
+        if (!anchor) alignmentStatus = horizontal ? "aimNorth" : "lookForward";
         if (anchor) {
           site.rotation.y = anchor.yaw;
           site.position.set(anchor.x, 0, anchor.z);
@@ -72,7 +76,11 @@ export async function walkAR({
         }
       }
       site.visible = tracked && aligned;
-      onPose(site.visible ? "xrTracking" : tracked ? "lookForward" : "lostPose");
+      const cameraBearing = Math.atan2(forward.x, -forward.z) * 180 / Math.PI;
+      showNorth(site.visible && Math.hypot(forward.x, forward.z) > 0.25
+        ? northAngle - site.rotation.y * 180 / Math.PI - cameraBearing
+        : null);
+      onPose(tracked ? alignmentStatus : "lostPose");
       renderer.render(scene, camera);
     });
     return session;

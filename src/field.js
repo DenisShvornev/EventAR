@@ -1,3 +1,4 @@
+import { Compass } from "./compass.js";
 import { walkAR } from "./xr.js";
 const $ = (id) => document.getElementById(id);
 export class Field {
@@ -5,6 +6,12 @@ export class Field {
     this.t = t;
     this.back = back;
     $("startAR").onclick = () => this.start();
+    $("sightNorth").onclick = () => { this.sightedAt = performance.now(); };
+    $("compassForm").onsubmit = event => {
+      event.preventDefault();
+      this.enableCompass();
+    };
+    $("headingCorrection").oninput = () => this.clearCompass();
     $("field3D").onclick = () => this.exit("3d");
     $("field2D").onclick = () => this.exit("2d");
     $("fieldExport").onclick = exportFile;
@@ -16,6 +23,10 @@ export class Field {
     this.capable = false;
     this.checked = false;
     this.pose = null;
+    this.sightedAt = null;
+    $("headingCorrection").value = "";
+    $("compassSettings").open = false;
+    this.clearCompass();
     this.starting = false;
     const run = (this.run = Symbol());
     $("field").hidden = false;
@@ -29,6 +40,30 @@ export class Field {
       this.checked = true;
       this.update();
     }
+  }
+  clearCompass() {
+    this.compass?.close();
+    this.compass = null;
+    this.compassStatus = null;
+    $("compassState").textContent = "";
+  }
+  async enableCompass() {
+    this.clearCompass();
+    const compass = this.compass = new Compass($("headingCorrection").valueAsNumber);
+    let allowed = false;
+    try { allowed = await compass.listen(); } catch { /* permission or sensor unavailable */ }
+    if (compass !== this.compass) return;
+    this.compassStatus = allowed ? "compassWaiting" : "compassDenied";
+    this.update();
+  }
+  getHeading(now, aligned) {
+    if (this.sightedAt !== null) {
+      const age = now - this.sightedAt;
+      this.sightedAt = null;
+      if (age >= 0 && age < 300) return { heading: 0, manual: true };
+    }
+    const heading = aligned ? null : this.compass?.read(now);
+    return Number.isFinite(heading) ? { heading, manual: false } : null;
   }
   update() {
     if (!this.run) return;
@@ -48,6 +83,8 @@ export class Field {
       ? t(p.plan.calibrated ? "checkedScale" : "unchecked") + " · " +
         Number(p.plan.mpp.toPrecision(5)) + " " + t("perPixel")
       : t("noPlan");
+    $("sightNorth").hidden = !this.session;
+    $("compassState").textContent = this.compassStatus ? t(this.compassStatus) : "";
     $("startAR").disabled = !this.capable || !!this.session || this.starting;
     $("fieldObjects").replaceChildren();
     for (const o of p.objects) {
@@ -60,12 +97,19 @@ export class Field {
     if ($("startAR").disabled) return;
     const run = this.run;
     this.starting = true;
+    this.sightedAt = null;
     this.update();
     try {
       const session = await walkAR({
         overlay: $("field"),
         project: this.project,
         models: this.models,
+        showNorth: angle => {
+          if (run !== this.run) return;
+          $("arNorth").hidden = angle === null;
+          if (angle !== null) $("arNorthArrow").style.transform = "rotate(" + angle + "deg)";
+        },
+        getHeading: (now, aligned) => this.getHeading(now, aligned),
         onPose: (key) => {
           if (run === this.run && key !== this.pose) {
             this.pose = key;
@@ -75,6 +119,7 @@ export class Field {
         onEnd: () => {
           if (run === this.run) {
             this.session = null;
+            $("arNorth").hidden = true;
             $("field").classList.remove("immersive");
             if (this.pose !== "resetXR") this.pose = "xrEnded";
             this.update();
@@ -101,6 +146,9 @@ export class Field {
   }
   async close() {
     this.run = null;
+    $("arNorth").hidden = true;
+    this.clearCompass();
+    $("sightNorth").hidden = true;
     if (this.session) await this.session.end().catch(() => {});
     this.session = null;
     $("field").classList.remove("immersive");
