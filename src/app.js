@@ -561,7 +561,7 @@ translate();
 refreshRecent();
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker
-    .register("./sw.js")
+    .register("./sw.js", { updateViaCache: "none" })
     .then(() => navigator.serviceWorker.ready)
     .then(() => {
       $("offline").dataset.t = "offlineReady";
