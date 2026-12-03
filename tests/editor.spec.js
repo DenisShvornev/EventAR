@@ -1,6 +1,16 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 const fixture = (name) => "examples/" + name;
+async function dragHandle(page, kind, dx, dy) {
+  const handle = page.locator('[data-handle="' + kind + '"]');
+  await handle.scrollIntoViewIfNeeded();
+  const box = await handle.boundingBox();
+  const x = box.x + box.width/2, y = box.y + box.height/2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x+dx, y+dy, {steps:6});
+  await page.mouse.up();
+}
 async function home(page, lang = "en") {
   await page.goto("/");
   await page.locator("#lang").selectOption(lang);
@@ -40,7 +50,6 @@ test("image, calibration, independent instances, orientation and portable projec
     ["rotation", "90"],
   ])
     await page.locator("#" + key).fill(val);
-  await page.locator("#transform button").first().click();
   await page.locator("#scale").click();
   await page.locator("#map").click({ position: { x: 120, y: 120 } });
   await page.locator("#map").click({ position: { x: 320, y: 120 } });
@@ -115,9 +124,7 @@ test("3D-first textured GLB, floor placement, save, offline reopen and transfer"
   await expect(page.locator("#w")).toHaveValue("4");
   await expect(page.locator("#h")).toHaveValue("3");
   await page.locator("#addObject").click();
-  await page.locator("#move").click();
-  await page.locator("#scene canvas").click({ position: { x: 160, y: 170 } });
-  await expect(page.locator("#move")).toHaveAttribute("aria-pressed", "false");
+  await dragHandle(page, "translate", -65, 30);
   await page.locator("#focus").click();
   await page.locator("#fit").click();
   await page.locator("#projectName").fill("Canopy draft");
@@ -317,8 +324,7 @@ test("missing WebGL falls back to an editable top view on a narrow screen", asyn
   await expect(page.locator("#map")).toBeVisible();
   await expect(page.locator("#notice")).toContainText("3D недоступен");
   await page.locator("#addObject").click();
-  await page.locator("#move").click();
-  await page.locator("#map").click({ position: { x: 50, y: 80 } });
+  await dragHandle(page, "translate", -45, 28);
   const p = await exported(page);
   expect(p.objects[0].x).not.toBe(0);
   await page.locator("#remove").click();
@@ -335,7 +341,6 @@ test("fit and selection cover sites spanning 100, 500 and 1250 metres", async ({
   for (const extent of [100, 500, 1250]) {
     await page.locator("#x").fill(String(extent));
     await page.locator("#z").fill(String(extent));
-    await page.locator("#transform button").first().click();
     await page.locator("#fit").click();
     const footprint = page.locator("#map [data-object]").last();
     await expect(footprint).toBeInViewport();
@@ -401,4 +406,49 @@ test("compass permission denial leaves manual north alignment and AR available",
   await expect(page.locator('[data-t="fieldHelp"]')).toContainText("истинному северу");
   await page.locator("#field2D").click();
   await expect(page.locator("#map")).toBeVisible();
+});
+test("viewport rotation and resizing affect only the selection and survive export", async ({page}) => {
+  await home(page);
+  await page.locator("#new3D").click();
+  await page.locator("#addObject").click();
+  await page.locator("#addObject").click();
+  await page.locator("#topView").click();
+  const before = await exported(page);
+  await dragHandle(page, "rotate", 40, 40);
+  await dragHandle(page, "resize", 40, 0);
+  const two = await exported(page);
+  expect(two.objects[0]).toEqual(before.objects[0]);
+  expect(two.objects[1].rotation).toBeCloseTo(90, 0);
+  expect(two.objects[1].w).toBeCloseTo(2*before.objects[1].w, 0);
+  expect(two.objects[1].h).toBe(before.objects[1].h);
+  await page.locator("#threeView").click();
+  await dragHandle(page, "resize", 20, 0);
+  const three = await exported(page);
+  expect(three.objects[1].h).toBeCloseTo(1.5*two.objects[1].h, 1);
+  expect(three.objects[0]).toEqual(before.objects[0]);
+});
+test("panning and cancelling a gizmo gesture leave the saved transform intact", async ({page}) => {
+  await home(page);
+  await page.locator("#new3D").click();
+  await page.locator("#addObject").click();
+  await page.locator("#topView").click();
+  const original = await exported(page);
+  const map = page.locator("#map");
+  const box = await map.boundingBox();
+  const before = await map.getAttribute("viewBox");
+  await page.mouse.move(box.x+22, box.y+22);
+  await page.mouse.down();
+  await page.mouse.move(box.x+65, box.y+55);
+  await page.mouse.up();
+  expect(await map.getAttribute("viewBox")).not.toBe(before);
+  const handle = page.locator('[data-handle="translate"]');
+  await handle.evaluate(el => el.addEventListener("pointerdown", e => el.dataset.pointer = e.pointerId, {once:true}));
+  const h = await handle.boundingBox();
+  await page.mouse.move(h.x+h.width/2,h.y+h.height/2);
+  await page.mouse.down();
+  await page.mouse.move(h.x+65,h.y+35);
+  await handle.evaluate(el => el.releasePointerCapture(Number(el.dataset.pointer)));
+  await page.mouse.move(h.x+70,h.y+40);
+  await page.mouse.up();
+  expect((await exported(page)).objects).toEqual(original.objects);
 });

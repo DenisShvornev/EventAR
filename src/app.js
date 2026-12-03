@@ -18,6 +18,7 @@ import {
 } from "./storage.js";
 import { builtins } from "./presets.js";
 import { planNorth } from "./alignment.js";
+import { Gizmo } from "./gizmo.js";
 import { PlanView } from "./map.js";
 import { SceneView } from "./scene.js";
 import { Field } from "./field.js";
@@ -44,9 +45,26 @@ let noticeTimer, noticeKey;
 const native = builtins();
 let models = new Map(native);
 const selectedObject = () => project?.objects.find((o) => o.id === selected);
+const gizmo = new Gizmo($("gizmo"), {
+  selected: selectedObject,
+  in3D: () => view === "3d",
+  ground: e => view === "2d" ? map.world(e) : scene?.world(e),
+  preview: o => {
+    if (view === "2d") map.preview(o);
+    else scene.preview(o);
+    for (const key of ["x", "z", "w", "h", "d", "rotation"])
+      $(key).value = Number(o[key].toPrecision(12));
+  },
+  finish: commit => { if (commit) changed(); else render(); },
+});
+function positionGizmo() {
+  const o = selectedObject();
+  const active = o && !$("editor").hidden && map.mode === "navigate";
+  gizmo.position(active ? (view === "2d" ? map.screen(o) : scene?.screen(o)) : null);
+}
 const map = new PlanView($("map"), {
   select,
-  place,
+  positionGizmo,
   point,
   northPoint(pos) {
     if (!map.points.length) {
@@ -100,6 +118,10 @@ function translate() {
   document
     .querySelectorAll("[data-t]")
     .forEach((n) => (n.textContent = t(n.dataset.t)));
+  for (const handle of document.querySelectorAll("[data-tip]")) {
+    handle.title = t(handle.dataset.tip);
+    handle.setAttribute("aria-label", handle.title);
+  }
   if (noticeKey) $("notice").textContent = t(noticeKey);
   drawRecent();
   if (project) render();
@@ -176,9 +198,8 @@ function changed() {
 function resetTool() {
   map.mode = "navigate";
   map.points = [];
-  if (scene) scene.mode = "navigate";
 }
-function render() {
+function render(editing) {
   stateLabel();
   const o = selectedObject();
   selectOptions(
@@ -200,9 +221,9 @@ function render() {
   $("transform").hidden = !o;
   $("focus").disabled = !o;
   if (o) {
-    $("objName").value = o.name;
+    if (editing !== $("objName")) $("objName").value = o.name;
     for (const k of ["x", "z", "w", "d", "h", "rotation"])
-      $(k).value = Number(o[k].toPrecision(12));
+      if (editing !== $(k)) $(k).value = Number(o[k].toPrecision(12));
     const neighbors = project.objects
       .filter((n) => n.id !== o.id)
       .map((n) => ({ name: n.name, d: Math.hypot(n.x - o.x, n.z - o.z) }))
@@ -238,13 +259,10 @@ function render() {
       ? map.points.length
         ? "pointTwo"
         : "pointOne"
-      : map.mode === "move"
-        ? "placeHelp"
-        : view === "2d"
+      : o ? "gizmoHelp" : view === "2d"
           ? "panHelp"
           : "orbitHelp",
   );
-  $("move").setAttribute("aria-pressed", String(map.mode === "move"));
   $("topView").setAttribute("aria-pressed", String(view === "2d"));
   $("threeView").setAttribute("aria-pressed", String(view === "3d"));
   map.p = project;
@@ -269,7 +287,7 @@ function switchView(next, fit = false) {
   $("map").toggleAttribute("hidden", next !== "2d");
   if (next === "3d" && !scene) {
     try {
-      scene = new SceneView($("scene"), { select, place, compass: showNorth });
+      scene = new SceneView($("scene"), { select, positionGizmo, compass: showNorth });
     } catch {
       notice("noWebGL");
       switchView("2d", true);
@@ -307,15 +325,6 @@ $("pickNorth").onclick = () => {
   }
   render();
 };
-function place(pos) {
-  const o = selectedObject();
-  if (o) {
-    o.x = pos.x;
-    o.z = pos.z;
-    resetTool();
-    changed();
-  }
-}
 function point(pos) {
   map.points.push(pos);
   if (map.points.length === 2) {
@@ -519,25 +528,29 @@ $("zoomIn").onclick = () => zoom(1.3);
 $("zoomOut").onclick = () => zoom(1 / 1.3);
 $("addObject").onclick = () => add($("asset").value);
 $("object").onchange = (e) => select(e.target.value);
-$("move").onclick = () => {
-  map.mode = map.mode === "move" ? "navigate" : "move";
-  if (scene) scene.mode = map.mode;
-  render();
-};
 $("remove").onclick = () => {
   project.objects = project.objects.filter((o) => o.id !== selected);
   selected = project.objects.at(-1)?.id;
   resetTool();
   changed();
 };
-$("transform").onsubmit = (e) => {
-  e.preventDefault();
-  const o = selectedObject();
-  o.name = $("objName").value.trim() || o.name;
-  for (const k of ["x", "z", "w", "d", "h", "rotation"])
-    o[k] = $(k).valueAsNumber;
-  changed();
+$("transform").oninput = (e) => {
+  const o = selectedObject(), field = e.target;
+  if (!o || !field.validity.valid) return;
+  if (field.id === "objName") {
+    if (!field.value.trim()) return;
+    o.name = field.value.trim();
+  } else {
+    o[field.id] = field.valueAsNumber;
+  }
+  dirty = true;
+  render(field);
 };
+$("transform").addEventListener("focusout", e => {
+  const o = selectedObject(), field = e.target;
+  if (o && field.tagName === "INPUT") field.value = field.id === "objName" ? o.name : o[field.id];
+});
+$("transform").onsubmit = e => { e.preventDefault(); document.activeElement?.blur(); };
 window.addEventListener("beforeunload", (e) => {
   if (dirty) {
     e.preventDefault();

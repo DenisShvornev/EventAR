@@ -50,7 +50,6 @@ const strings = {
   depth: ["Глубина, м", "Depth, m"],
   rotation: ["Поворот, °", "Rotation, °"],
   apply: ["Применить", "Apply"],
-  move: ["Поставить в точку", "Place at point"],
   remove: ["Удалить", "Delete"],
   planScale: ["План и масштаб", "Plan and scale"],
   planFile: ["Открыть план", "Open plan"],
@@ -125,10 +124,10 @@ const strings = {
     "Тяните для вращения, двумя пальцами меняйте обзор.",
     "Drag to orbit. Use two fingers to pan or zoom.",
   ],
-  placeHelp: [
-    "Укажите новое место выбранного объекта.",
-    "Point to the new location of the selected object.",
-  ],
+  gizmoHelp: ["Тяните ✥ для перемещения, ↻ для поворота, ⤢ для размера.", "Drag ✥ to move, ↻ to rotate, or ⤢ to resize."],
+  dragMove: ["Переместить по полу", "Move on the floor"],
+  dragRotate: ["Повернуть", "Rotate"],
+  dragSize: ["Изменить размер", "Resize"],
   pointOne: [
     "Укажите первую точку известного отрезка.",
     "Tap the first end of a known distance.",

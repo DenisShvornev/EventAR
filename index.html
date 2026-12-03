@@ -68,6 +68,11 @@
           <div class="surface">
             <svg id="map" role="img" aria-label="2D"></svg>
             <div id="scene" hidden></div>
+            <div id="gizmo" hidden>
+              <button type="button" data-handle="translate" data-tip="dragMove" tabindex="-1">✥</button>
+              <button type="button" data-handle="rotate" data-tip="dragRotate" tabindex="-1">↻</button>
+              <button type="button" data-handle="resize" data-tip="dragSize" tabindex="-1">⤢</button>
+            </div>
             <div id="northBadge" aria-hidden="true"><b>N</b><span id="northArrow">↑</span></div>
           </div>
           <div class="caption">
@@ -143,9 +148,7 @@
                 /></label>
               </div>
               <div class="tools">
-                <button data-t="apply"></button
-                ><button type="button" id="move" data-t="move"></button
-                ><button type="button" id="remove" data-t="remove"></button>
+                <button type="button" id="remove" data-t="remove"></button>
               </div>
               <small id="distances"></small>
             </form>

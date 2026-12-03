@@ -340,3 +340,41 @@ dialog::backdrop {
   color: white;
 }
 #arNorthArrow { display: inline-block; font-size: 1.4rem; }
+#gizmo {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+#gizmo::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 40px;
+  height: 40px;
+  border-left: 2px solid #316d9a;
+  border-bottom: 2px solid #316d9a;
+  pointer-events: none;
+}
+#gizmo button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #284d68;
+  background: #245d85;
+  color: white;
+  font: bold 20px/1 sans-serif;
+  cursor: grab;
+}
+#gizmo button:active { cursor: grabbing; }
+#gizmo [data-handle="rotate"] { top: -40px; }
+#gizmo [data-handle="resize"] { left: 40px; border-radius: 4px; }

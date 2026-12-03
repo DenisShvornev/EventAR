@@ -3,6 +3,11 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { planNorth } from "./alignment.js";
 import { bounds } from "./project.js";
 
+function setTransform(holder, o) {
+  holder.position.set(o.x, 0, o.z);
+  holder.rotation.y = (-o.rotation * Math.PI) / 180;
+  holder.scale.set(o.w, o.h, o.d);
+}
 export function layoutObjects(group, p, models) {
   group.clear();
   for (const o of p.objects) {
@@ -10,9 +15,7 @@ export function layoutObjects(group, p, models) {
     const mesh = model.unit.clone(true);
     const holder = new T.Group();
     holder.add(mesh);
-    holder.position.set(o.x, 0, o.z);
-    holder.rotation.y = (-o.rotation * Math.PI) / 180;
-    holder.scale.set(o.w, o.h, o.d);
+    setTransform(holder, o);
     holder.userData.id = o.id;
     group.add(holder);
   }
@@ -137,12 +140,34 @@ export class SceneView {
     this.controls.update();
     this.render();
   }
+  screen(o) {
+    const pos = new T.Vector3(o.x, 0, o.z).project(this.camera);
+    if (pos.z < -1 || pos.z > 1) return null;
+    return {x:(pos.x+1)*this.host.clientWidth/2, y:(1-pos.y)*this.host.clientHeight/2};
+  }
+  world(e) {
+    const ray = this.pointerRay(e);
+    return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0), 0), new T.Vector3());
+  }
+  preview(o) {
+    const holder = this.objects.children.find(item => item.userData.id === o.id);
+    if (!holder) return;
+    setTransform(holder, o);
+    this.selection?.update();
+    this.render();
+  }
   pick(e) {
     if (
       !this.down ||
       Math.hypot(e.clientX - this.down[0], e.clientY - this.down[1]) > 5
     )
       return;
+    const ray = this.pointerRay(e);
+    let obj = ray.intersectObjects(this.objects.children, true)[0]?.object;
+    while (obj && !obj.userData.id) obj = obj.parent;
+    if (obj) this.actions.select(obj.userData.id);
+  }
+  pointerRay(e) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ray = new T.Raycaster();
     ray.setFromCamera(
@@ -152,17 +177,7 @@ export class SceneView {
       },
       this.camera,
     );
-    if (this.mode === "move") {
-      const at = ray.ray.intersectPlane(
-        new T.Plane(new T.Vector3(0, 1, 0), 0),
-        new T.Vector3(),
-      );
-      if (at) this.actions.place(at);
-      return;
-    }
-    let obj = ray.intersectObjects(this.objects.children, true)[0]?.object;
-    while (obj && !obj.userData.id) obj = obj.parent;
-    if (obj) this.actions.select(obj.userData.id);
+    return ray;
   }
   render() {
     if (!this.host.clientWidth) return;
@@ -172,5 +187,6 @@ export class SceneView {
       this.actions.compass(planNorth(this.p) - bearing);
     }
     this.renderer.render(this.scene, this.camera);
+    this.actions.positionGizmo();
   }
 }

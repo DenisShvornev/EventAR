@@ -38,6 +38,10 @@ export class PlanView {
       z: this.z + (e.clientY - rect.top - rect.height / 2) / this.zoom,
     };
   }
+  screen(o) {
+    return {x:(o.x-this.x)*this.zoom + this.node.clientWidth/2,
+      y:(o.z-this.z)*this.zoom + this.node.clientHeight/2};
+  }
   start(e) {
     if (!this.p || !e.isPrimary || e.button !== 0) return;
     this.node.setPointerCapture(e.pointerId);
@@ -61,8 +65,7 @@ export class PlanView {
     this.drag = null;
     if (!d || !e.isPrimary) return;
     const pos = this.world(e);
-    if (this.mode === "move") this.actions.place(pos);
-    else if (Math.hypot(e.clientX - d.px, e.clientY - d.py) < 6) {
+    if (Math.hypot(e.clientX - d.px, e.clientY - d.py) < 6) {
       if (this.mode === "north") this.actions.northPoint(pos);
       else if (this.mode === "scale") this.actions.point(pos);
       else if (d.id) this.actions.select(d.id);
@@ -96,6 +99,13 @@ export class PlanView {
         "viewBox",
         [this.x - w / 2, this.z - h / 2, w, h].join(" "),
       );
+    this.actions.positionGizmo();
+  }
+  preview(o) {
+    if (!this.footprint || this.footprint.id !== o.id) return;
+    const {node, w, d} = this.footprint;
+    node.setAttribute("transform", `translate(${o.x} ${o.z}) rotate(${o.rotation}) scale(${o.w / w} ${o.d / d})`);
+    this.actions.positionGizmo();
   }
   draw() {
     const p = this.p;
@@ -156,6 +166,7 @@ export class PlanView {
       },
       n,
     );
+    this.footprint = null;
     for (const o of p.objects) {
       const group = svg(
         "g",
@@ -189,6 +200,7 @@ export class PlanView {
         group,
       );
       svg("title", {}, group).textContent = o.name;
+      if (o.id === this.selected) this.footprint = {id:o.id, node:group, w:o.w, d:o.d};
     }
     for (const pos of this.points ?? [])
       svg(
