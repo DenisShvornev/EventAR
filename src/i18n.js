@@ -145,15 +145,6 @@ const strings = {
   ],
   distance: ["До ближайшего центра", "Nearest centre"],
   checking: ["Проверяем доступность AR…", "Checking AR availability…"],
-  iosUnavailable: [
-    "Этот браузер не поддерживает пространственный AR. На iPhone можно попробовать HelloXR.",
-    "This browser lacks spatial AR. On iPhone you can try HelloXR.",
-  ],
-  iosSteps: [
-    "Сначала экспортируйте проект в «Файлы». Откройте ссылку ниже в Safari и нажмите «Открыть» на карточке HelloXR. В открывшемся EventAR импортируйте файл и запустите AR. Ссылка передаёт стороннему приложению только адрес сайта. Импортируйте туда только те проекты, которые готовы открыть в HelloXR.",
-    "Export the project to Files first. Open the link below in Safari and tap Open on the HelloXR card. Import the file in EventAR there and start AR. The link only shares the site URL with the third-party app. Only import projects you trust HelloXR to access.",
-  ],
-  iosLaunch: ["Открыть EventAR через HelloXR App Clip ↗", "Open EventAR via HelloXR App Clip ↗"],
   noXR: [
     "Пространственный AR недоступен. Откройте план или 3D.",
     "Spatial AR unavailable. Open the plan or 3D view.",

@@ -69,10 +69,6 @@ export class Field {
     if (!this.run) return;
     const t = this.t,
       p = this.project;
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const offerClip = ios && window.isSecureContext && this.checked && !this.capable;
-    $("iosAR").hidden = !offerClip;
     $("xrState").textContent = t(
       this.pose ||
         (!window.isSecureContext
@@ -81,7 +77,7 @@ export class Field {
             ? "checking"
             : this.capable
               ? "xrReady"
-              : offerClip ? "iosUnavailable" : "noXR"),
+              : "noXR"),
     );
     $("fieldScale").textContent = p.plan
       ? t(p.plan.calibrated ? "checkedScale" : "unchecked") + " · " +

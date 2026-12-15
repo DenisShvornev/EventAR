@@ -42,20 +42,3 @@ test("build indicator compares the loaded shell with Pages without reloading", a
   await expect(state).toHaveText("Не удалось проверить");
   await page.close();
 });
-
-test("iPhone without immersive AR offers the public planner in HelloXR", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "userAgent", { value: "iPhone Safari" });
-    Object.defineProperty(navigator, "xr", { value: undefined });
-  });
-  await page.goto("/");
-  await page.locator("#new3D").click();
-  await page.locator("#addObject").click();
-  await page.locator("#fieldBtn").click();
-  await expect(page.locator("#startAR")).toBeDisabled();
-  const link = page.locator("#iosAR a");
-  await expect(link).toBeVisible();
-  const url = new URL(await link.getAttribute("href"));
-  expect(url.origin).toBe("https://helloxr.app");
-  expect([...url.searchParams]).toEqual([["to", "https://denisshvornev.github.io/EventAR/"]]);
-});
