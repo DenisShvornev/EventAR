@@ -1,4 +1,5 @@
 import {
+  cp,
   copyFile,
   mkdir,
   readdir,
@@ -82,3 +83,6 @@ self.addEventListener('fetch',event=>{
   })());
 });`,
 );
+
+// iOS-only binary. Keep it out of the shared offline precache and Vite transforms.
+await cp("node_modules/@8thwall/engine-binary/dist", "dist/world-v1", { recursive: true });

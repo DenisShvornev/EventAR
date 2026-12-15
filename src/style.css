@@ -393,3 +393,26 @@ dialog::backdrop {
   font-size: inherit;
   padding: 0.3rem 0.55rem;
 }
+#worldInfo {
+  padding: 1rem;
+  background: #e0efe8;
+  border-radius: .8rem;
+}
+#worldInfo a { color: #174e42; }
+#worldView {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+}
+body:has(#worldView) #field {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  z-index: 21;
+  overflow: auto;
+  padding: 1rem;
+}
+body:has(#worldView) #field .tools { display: none; }
+#worldExit { float: right; }

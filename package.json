@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build && node scripts/offline.js",
@@ -12,8 +14,9 @@
     "test:ui": "playwright test"
   },
   "dependencies": {
-    "three": "~0.180.0",
-    "pdfjs-dist": "^5.4.0"
+    "@8thwall/engine-binary": "1.0.0",
+    "pdfjs-dist": "^5.4.0",
+    "three": "~0.180.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

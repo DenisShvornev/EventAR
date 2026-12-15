@@ -5,6 +5,7 @@ export class Field {
   constructor({ t, back, exportFile }) {
     this.t = t;
     this.back = back;
+    $("worldExit").onclick = () => this.session?.end();
     $("startAR").onclick = () => this.start();
     $("sightNorth").onclick = () => { this.sightedAt = performance.now(); };
     $("compassForm").onsubmit = event => {
@@ -20,6 +21,8 @@ export class Field {
   async open(p, models) {
     this.project = p;
     this.models = models;
+    this.world = false;
+    this.launch = walkAR;
     this.capable = false;
     this.checked = false;
     this.pose = null;
@@ -36,6 +39,24 @@ export class Field {
       capable = !!(await navigator.xr?.isSessionSupported("immersive-ar"));
     } catch { /* No spatial AR provider is available. */ }
     if (this.run === run) {
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (!capable && ios && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
+        this.world = true;
+        this.pose = "worldLoading";
+        this.update();
+        try {
+          const world = await import("./ios-world.js");
+          await world.prepareWorld();
+          if (run !== this.run) return;
+          this.launch = world.startWorld;
+          this.pose = "worldReady";
+          capable = true;
+        } catch {
+          if (run !== this.run) return;
+          this.pose = "worldDownload";
+        }
+      }
       this.capable = capable;
       this.checked = true;
       this.update();
@@ -69,6 +90,8 @@ export class Field {
     if (!this.run) return;
     const t = this.t,
       p = this.project;
+    $("worldInfo").hidden = !this.world;
+    $("worldExit").hidden = !this.world || !this.session;
     $("xrState").textContent = t(
       this.pose ||
         (!window.isSecureContext
@@ -83,7 +106,8 @@ export class Field {
       ? t(p.plan.calibrated ? "checkedScale" : "unchecked") + " · " +
         Number(p.plan.mpp.toPrecision(5)) + " " + t("perPixel")
       : t("noPlan");
-    $("sightNorth").hidden = !this.session;
+    $("sightNorth").hidden = !this.session || (this.world &&
+      !["aimNorth", "northCompass", "northSighted"].includes(this.pose));
     $("compassState").textContent = this.compassStatus ? t(this.compassStatus) : "";
     $("startAR").disabled = !this.capable || !!this.session || this.starting;
     $("fieldObjects").replaceChildren();
@@ -100,7 +124,8 @@ export class Field {
     this.sightedAt = null;
     this.update();
     try {
-      const session = await walkAR({
+      let ended = false;
+      const session = await this.launch({
         overlay: $("field"),
         project: this.project,
         models: this.models,
@@ -116,12 +141,13 @@ export class Field {
             this.update();
           }
         },
-        onEnd: () => {
+        onEnd: (reason) => {
+          ended = true;
           if (run === this.run) {
             this.session = null;
             $("arNorth").hidden = true;
             $("field").classList.remove("immersive");
-            if (this.pose !== "resetXR") this.pose = "xrEnded";
+            if (this.pose !== "resetXR") this.pose = reason || "xrEnded";
             this.update();
           }
         },
@@ -130,6 +156,7 @@ export class Field {
         await session.end();
         return;
       }
+      if (ended) return;
       this.session = session;
       $("field").classList.add("immersive");
     } catch (e) {
