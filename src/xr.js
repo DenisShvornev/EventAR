@@ -47,19 +47,19 @@ export async function walkAR({
     let alignmentStatus = "aimNorth";
     let aligned = false;
     site.visible = false;
-    space.addEventListener("reset", () => {
+    space.addEventListener?.("reset", () => {
       onPose("resetXR");
       session.end().catch(cleanup);
     });
     session.addEventListener("visibilitychange", () => {
-      if (session.visibilityState !== "visible") onPose("lostPose");
+      if (!sessionVisible(session)) onPose("lostPose");
     });
     renderer.setAnimationLoop((_time, frame) => {
       const pose = frame?.getViewerPose(space);
       const tracked =
         !!pose &&
         !pose.emulatedPosition &&
-        session.visibilityState === "visible";
+        sessionVisible(session);
       if (tracked) {
         const { orientation, position: viewer } = pose.transform;
         rotation.set(orientation.x, orientation.y, orientation.z, orientation.w);
@@ -89,4 +89,9 @@ export async function walkAR({
     cleanup();
     throw e;
   }
+}
+
+// WebXRKit lacks XRSession.visibilityState and reference-space reset events.
+export function sessionVisible(session) {
+  return (session.visibilityState ?? document.visibilityState) === "visible";
 }

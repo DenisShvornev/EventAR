@@ -393,3 +393,15 @@ dialog::backdrop {
   font-size: inherit;
   padding: 0.3rem 0.55rem;
 }
+/* WebXRKit inserts a full-screen canvas alongside the field controls. */
+body:has(.arkit-device-wrapper) #field.immersive {
+  position: relative;
+  z-index: 1;
+}
+#iosAR {
+  padding: 1rem;
+  background: #e3f1ea;
+  border-radius: 0.75rem;
+}
+#iosAR p { margin-top: 0; }
+#iosAR a { color: #174e42; font-weight: 600; }
