@@ -113,6 +113,7 @@ async function busy(task, fallback) {
   }
 }
 function translate() {
+  renderRelease();
   $("lang").value = lang;
   document.documentElement.lang = lang;
   document
@@ -557,6 +558,46 @@ window.addEventListener("beforeunload", (e) => {
     e.returnValue = "";
   }
 });
+const build = $("release").dataset.build;
+$("buildId").textContent = build;
+let releaseState = "checkingBuild";
+let published = "";
+function renderRelease() {
+  $("releaseState").textContent = t(releaseState) +
+    (releaseState === "otherBuild" ? " " + published : "");
+  $("reloadBuild").hidden = releaseState !== "otherBuild";
+}
+async function checkBuild() {
+  if (document.hidden || $("checkBuild").disabled) return;
+  $("checkBuild").disabled = true;
+  try {
+    const response = await fetch("./version.json?t=" + Date.now(), {
+      cache: "no-store", signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error();
+    published = (await response.json()).build;
+    if (typeof published !== "string" || !published) throw new Error();
+    releaseState = published === build ? "liveBuild" : "otherBuild";
+  } catch {
+    releaseState = "unknownBuild";
+  } finally {
+    $("checkBuild").disabled = false;
+    renderRelease();
+  }
+}
+$("release").hidden = !import.meta.env.PROD;
+if (import.meta.env.PROD) {
+  $("checkBuild").onclick = checkBuild;
+  $("reloadBuild").onclick = () => {
+    const url = new URL(location.href);
+    url.searchParams.set("update", Date.now());
+    location.assign(url);
+  };
+  document.addEventListener("visibilitychange", checkBuild);
+  window.addEventListener("online", checkBuild);
+  setInterval(checkBuild, 60000);
+  checkBuild();
+}
 translate();
 refreshRecent();
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

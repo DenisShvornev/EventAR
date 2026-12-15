@@ -1,4 +1,11 @@
 const strings = {
+  build: ["Сборка", "Build"],
+  checkBuild: ["Проверить", "Check"],
+  reloadBuild: ["Обновить", "Reload"],
+  checkingBuild: ["Проверяем…", "Checking…"],
+  liveBuild: ["Совпадает с Pages", "Matches Pages"],
+  otherBuild: ["На Pages", "On Pages"],
+  unknownBuild: ["Не удалось проверить", "Check unavailable"],
   language: ["Язык", "Language"],
   projects: ["Проекты", "Projects"],
   homeHelp: [

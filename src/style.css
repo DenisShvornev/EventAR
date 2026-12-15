@@ -378,3 +378,18 @@ dialog::backdrop {
 #gizmo button:active { cursor: grabbing; }
 #gizmo [data-handle="rotate"] { top: -40px; }
 #gizmo [data-handle="resize"] { left: 40px; border-radius: 4px; }
+#release {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+#release a {
+  color: #edd191;
+  text-underline-offset: 3px;
+}
+#release button {
+  font-size: inherit;
+  padding: 0.3rem 0.55rem;
+}

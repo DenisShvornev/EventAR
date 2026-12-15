@@ -11,7 +11,14 @@
     <header>
       <strong class="brand"
         ><span class="mark" aria-hidden="true">⌖</span> EventAR Planner</strong
-      ><label class="locale"
+      >
+      <div id="release" data-build="dev">
+        <a href="https://github.com/DenisShvornev/EventAR/actions/workflows/pages.yml" target="_blank" rel="noopener"><span data-t="build"></span> <span id="buildId"></span></a>
+        <span id="releaseState" role="status"></span>
+        <button id="checkBuild" data-t="checkBuild"></button>
+        <button id="reloadBuild" data-t="reloadBuild" hidden></button>
+      </div>
+      <label class="locale"
         ><span data-t="language"></span>
         <select id="lang">
           <option value="ru">Русский</option>

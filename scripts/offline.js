@@ -23,7 +23,15 @@ const paths = (await readdir("dist", { recursive: true, withFileTypes: true }))
   .sort();
 const hash = createHash("sha256");
 for (const p of paths) hash.update(await readFile("dist/" + p));
-const version = hash.digest("hex").slice(0, 16);
+const { GITHUB_RUN_NUMBER: run, GITHUB_SHA: sha } = process.env;
+const build = /^\d+$/.test(run) && /^[a-f0-9]{40}$/.test(sha)
+  ? "#" + run + " · " + sha.slice(0, 7)
+  : "local-" + hash.copy().digest("hex").slice(0, 8);
+const version = hash.update(build).digest("hex").slice(0, 16);
+const html = await readFile("dist/index.html", "utf8");
+await writeFile("dist/index.html", html.replace('data-build="dev"', 'data-build="' + build + '"'));
+// Keep the published version outside the offline cache.
+await writeFile("dist/version.json", JSON.stringify({ build }));
 const shell = "index-" + version + ".html";
 await copyFile("dist/index.html", "dist/" + shell);
 await writeFile(
