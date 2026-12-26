@@ -14,10 +14,12 @@ async function dragHandle(page, kind, dx, dy) {
 async function home(page, lang = "en") {
   await page.goto("/");
   await page.locator("#lang").selectOption(lang);
-  await expect(page.locator("#new3D")).toBeVisible();
+  await expect(page.locator("#newProject")).toBeVisible();
 }
 async function fromPlan(page, file) {
-  await page.locator("#new2D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#planPanel summary").click();
+  await page.locator("#changePlan").click();
   const chooser = page.waitForEvent("filechooser");
   await page.locator("#choosePlan").click();
   await (await chooser).setFiles(file);
@@ -44,12 +46,8 @@ test("image, calibration, independent instances, orientation and portable projec
   await page.locator("#asset").selectOption("marquee");
   await page.locator("#addObject").click();
   await page.locator("#addObject").click();
-  for (const [key, val] of [
-    ["x", "23"],
-    ["w", "7.5"],
-    ["rotation", "90"],
-  ])
-    await page.locator("#" + key).fill(val);
+  await dragHandle(page, "rotate", 40, 40);
+  await dragHandle(page, "resize", 10, 0);
   await page.locator("#scale").click();
   await page.locator("#map").click({ position: { x: 120, y: 120 } });
   await page.locator("#map").click({ position: { x: 320, y: 120 } });
@@ -67,13 +65,12 @@ test("image, calibration, independent instances, orientation and portable projec
   await page.locator("#topView").click();
   await expect(page.locator("#map [data-object]")).toHaveCount(3);
   await page.locator("#projectName").fill("Парк / Park");
-  await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText(
     "Сохранено на устройстве",
   );
   const p = await exported(page);
-  expect(p.objects[2].rotation).toBe(90);
-  expect(p.objects[2].w).toBe(7.5);
+  expect(p.objects[2].rotation).toBeCloseTo(90, 0);
+  expect(p.objects[2].w).toBeCloseTo(7.5, 1);
   expect(p.objects[1].rotation).toBe(0);
   expect(p.geo).toBeNull();
   expect(p.plan.calibrated).toBeTruthy();
@@ -117,18 +114,17 @@ test("3D-first textured GLB, floor placement, save, offline reopen and transfer"
   browser,
 }, info) => {
   await home(page);
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await expect(page.locator("#scene canvas")).toBeVisible();
   await setFile(page, "modelFile", fixture("canopy.glb"));
   await expect(page.locator("#object option")).toHaveCount(1);
-  await expect(page.locator("#w")).toHaveValue("4");
-  await expect(page.locator("#h")).toHaveValue("3");
+  expect((await exported(page)).objects[0]).toMatchObject({ w: 4, h: 3 });
   await page.locator("#addObject").click();
   await dragHandle(page, "translate", -65, 30);
   await page.locator("#focus").click();
   await page.locator("#fit").click();
   await page.locator("#projectName").fill("Canopy draft");
-  await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText("Saved on device");
   const p = await exported(page);
   expect(p.plan).toBeNull();
@@ -167,7 +163,6 @@ test("PDF uses its first page and invalid imports preserve the current project i
   await fromPlan(page, fixture("park.pdf"));
   await expect(page.locator("#planInfo")).toContainText("page 1");
   await page.locator("#addObject").click();
-  await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText("Saved on device");
   const original = await exported(page);
   for (const [lang, error] of [
@@ -214,7 +209,8 @@ test("current and legacy projects can request AR from the origin with location b
     }});
   });
   await home(page);
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await page.locator("#addObject").click();
   const project = await exported(page);
   const legacy = { ...project, geo: { lat: -28, lon: 150, bearing: 90 } };
@@ -272,19 +268,17 @@ test("a later local edit survives a stale tab, reimport and oversized model", as
   context,
 }, info) => {
   await home(page);
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await page.locator("#addObject").click();
-  await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText("Saved on device");
   const snapshot = await exported(page);
   const stale = await context.newPage();
   await stale.goto(info.project.use.baseURL);
   await stale.locator("#recents button").click();
   await page.locator("#projectName").fill("Current venue");
-  await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText("Saved on device");
   await stale.locator("#projectName").fill("Other edits");
-  await stale.locator("#save").click();
   await expect(stale.locator("#notice")).toContainText("Another tab");
   await setFile(page, "modelFile", {
     name: "big.glb",
@@ -299,7 +293,6 @@ test("a later local edit survives a stale tab, reimport and oversized model", as
     buffer: Buffer.from(JSON.stringify(snapshot)),
   });
   await expect(page.locator("#notice")).toContainText("separate copy");
-  await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText("Saved on device");
   await page.locator("#homeBtn").click();
   await expect(page.locator("#recents button")).toHaveCount(2);
@@ -320,7 +313,8 @@ test("missing WebGL falls back to an editable top view on a narrow screen", asyn
     };
   });
   await home(page, "ru");
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await expect(page.locator("#map")).toBeVisible();
   await expect(page.locator("#notice")).toContainText("3D недоступен");
   await page.locator("#addObject").click();
@@ -333,14 +327,23 @@ test("missing WebGL falls back to an editable top view on a narrow screen", asyn
 
 test("fit and selection cover sites spanning 100, 500 and 1250 metres", async ({page}) => {
   await home(page);
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await page.locator("#addObject").click();
   await page.locator("#asset").selectOption("marquee");
   await page.locator("#addObject").click();
   await page.locator("#topView").click();
   for (const extent of [100, 500, 1250]) {
-    await page.locator("#x").fill(String(extent));
-    await page.locator("#z").fill(String(extent));
+    await expect(page.locator("#saveState")).toHaveText("Saved on device");
+    const site = await exported(page);
+    site.objects[1].x = site.objects[1].z = extent;
+    await setFile(page, "editorImport", {
+      name: "site.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(site)),
+    });
+    await expect(page.locator("#scene canvas")).toBeVisible();
+    await page.locator("#topView").click();
+    await page.locator("#object").selectOption({index: 1});
     await page.locator("#fit").click();
     const footprint = page.locator("#map [data-object]").last();
     await expect(footprint).toBeInViewport();
@@ -355,7 +358,8 @@ test("fit and selection cover sites spanning 100, 500 and 1250 metres", async ({
 });
 test("north can be marked or typed and survives save and transfer", async ({page}) => {
   await home(page);
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await page.locator("#addObject").click();
   const original = await exported(page);
   await page.locator("#northPanel summary").click();
@@ -366,7 +370,6 @@ test("north can be marked or typed and survives save and transfer", async ({page
   await expect(page.locator("#northArrow")).toHaveCSS("transform", "matrix(0, 1, -1, 0, 0, 0)");
   await page.locator("#northAngle").fill("32.5");
   await page.locator("#northForm button").first().click();
-  await page.locator("#save").click();
   await expect(page.locator("#saveState")).toHaveText("Saved on device");
   await page.reload();
   await page.locator("#recents button").click();
@@ -393,7 +396,8 @@ test("compass permission denial leaves manual north alignment and AR available",
     Object.defineProperty(navigator, "xr", {value: {isSessionSupported: async () => true}});
   });
   await home(page, "ru");
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await page.locator("#fieldBtn").click();
   await page.locator("#compassSettings summary").click();
   await page.locator("#compassForm button").click();
@@ -409,7 +413,8 @@ test("compass permission denial leaves manual north alignment and AR available",
 });
 test("viewport rotation and resizing affect only the selection and survive export", async ({page}) => {
   await home(page);
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await page.locator("#addObject").click();
   await page.locator("#addObject").click();
   await page.locator("#topView").click();
@@ -429,7 +434,8 @@ test("viewport rotation and resizing affect only the selection and survive expor
 });
 test("panning and cancelling a gizmo gesture leave the saved transform intact", async ({page}) => {
   await home(page);
-  await page.locator("#new3D").click();
+  await page.locator("#newProject").click();
+  await page.locator("#threeView").click();
   await page.locator("#addObject").click();
   await page.locator("#topView").click();
   const original = await exported(page);

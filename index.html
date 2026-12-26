@@ -9,8 +9,8 @@
   </head>
   <body>
     <header>
-      <strong class="brand"
-        ><span class="mark" aria-hidden="true">⌖</span> EventAR Planner</strong
+      <button id="homeBtn" class="brand" data-tip="projects"
+        ><span class="mark" aria-hidden="true">⌖</span> EventAR Planner</button
       >
       <div id="release" data-build="dev">
         <a href="https://github.com/DenisShvornev/EventAR/actions/workflows/pages.yml" target="_blank" rel="noopener"><span data-t="build"></span> <span id="buildId"></span></a>
@@ -30,35 +30,24 @@
       <h1 data-t="projects"></h1>
       <p data-t="homeHelp"></p>
       <div class="start-options">
-        <article>
-          <h2 data-t="plan"></h2>
-          <p data-t="fromPlanHelp"></p>
-          <button class="primary" id="new2D" data-t="new2D"></button>
-        </article>
-        <article>
-          <h2 data-t="scene"></h2>
-          <p data-t="fromSceneHelp"></p>
-          <button class="primary" id="new3D" data-t="new3D"></button>
-        </article>
+        <button class="primary" id="newProject" data-t="newProject"></button>
+        <button id="openFile" data-t="importProject"></button>
       </div>
       <section>
         <h2 data-t="onDevice"></h2>
         <div id="recents"></div>
-        <button id="openFile" data-t="openFile"></button>
         <p class="hint" data-t="backupHelp"></p>
         <small id="offline"></small>
       </section>
     </main>
     <main id="editor" hidden>
       <div class="projectbar">
-        <button id="homeBtn" data-t="projects"></button
-        ><label
+        <label
           ><span data-t="projectName"></span
           ><input id="projectName" maxlength="160" required
         /></label>
         <small id="saveState"></small
         ><button id="editorImport" data-t="openFile"></button
-        ><button id="save" data-t="save"></button
         ><button id="export" data-t="export"></button
         ><button id="fieldBtn" class="primary" data-t="fieldBtn"></button>
       </div>
@@ -107,53 +96,6 @@
                 ><span data-t="objectName"></span
                 ><input id="objName" required maxlength="160"
               /></label>
-              <div class="number-grid">
-                <label
-                  >X (<span data-t="m"></span>)<input
-                    id="x"
-                    type="number"
-                    step="any"
-                    required
-                /></label>
-                <label
-                  >Z (<span data-t="m"></span>)<input
-                    id="z"
-                    type="number"
-                    step="any"
-                    required
-                /></label>
-                <label
-                  ><span data-t="width"></span
-                  ><input
-                    id="w"
-                    type="number"
-                    step="any"
-                    min="0.000001"
-                    required
-                /></label>
-                <label
-                  ><span data-t="depth"></span
-                  ><input
-                    id="d"
-                    type="number"
-                    step="any"
-                    min="0.000001"
-                    required
-                /></label>
-                <label
-                  ><span data-t="height"></span
-                  ><input
-                    id="h"
-                    type="number"
-                    step="any"
-                    min="0.000001"
-                    required
-                /></label>
-                <label
-                  ><span data-t="rotation"></span
-                  ><input id="rotation" type="number" step="any" required
-                /></label>
-              </div>
               <div class="tools">
                 <button type="button" id="remove" data-t="remove"></button>
               </div>

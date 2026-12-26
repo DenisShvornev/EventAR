@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 async function openField(page) {
   await page.goto("/");
-  for (const id of ["new3D", "addObject", "fieldBtn"]) await page.locator("#" + id).click();
+  for (const id of ["newProject", "addObject", "fieldBtn"]) await page.locator("#" + id).click();
 }
 
 test("Android without WebXR never loads iOS tracking", async ({ page }) => {

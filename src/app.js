@@ -39,7 +39,6 @@ let project,
   view,
   scene,
   recent = [],
-  creatingPlan,
   working = false;
 let noticeTimer, noticeKey;
 const native = builtins();
@@ -52,8 +51,6 @@ const gizmo = new Gizmo($("gizmo"), {
   preview: o => {
     if (view === "2d") map.preview(o);
     else scene.preview(o);
-    for (const key of ["x", "z", "w", "h", "d", "rotation"])
-      $(key).value = Number(o[key].toPrecision(12));
   },
   finish: commit => { if (commit) changed(); else render(); },
 });
@@ -178,7 +175,8 @@ function openEditor(p, assets, mode, rev = null) {
   for (const [id, m] of models) if (!native.has(id)) disposeTree(m.unit);
   project = p;
   revision = rev;
-  dirty = !rev;
+  dirty = false;
+  if (!rev) markDirty();
   models = new Map([...native, ...assets]);
   selected = p.objects[0]?.id;
   $("home").hidden = true;
@@ -189,11 +187,37 @@ function openEditor(p, assets, mode, rev = null) {
   resetTool();
   switchView(mode, true);
 }
+let saveTimer, saving = false, changeNumber = 0;
+function markDirty() {
+  dirty = true;
+  changeNumber++;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(autosave, 250);
+}
+async function autosave() {
+  if (saving || !dirty) return;
+  saving = true;
+  const current = project, version = changeNumber;
+  try {
+    const next = await saveLocal(structuredClone(current), revision);
+    if (project === current) {
+      revision = next;
+      dirty = version !== changeNumber;
+      stateLabel();
+    }
+  } catch (error) {
+    if (project === current)
+      notice(error.message === "saveConflict" ? "saveConflict" : "saveFailed");
+  } finally {
+    saving = false;
+    if (dirty && version !== changeNumber) autosave();
+  }
+}
 function stateLabel() {
   $("saveState").textContent = t(dirty ? "dirty" : "saved");
 }
 function changed() {
-  dirty = true;
+  markDirty();
   render();
 }
 function resetTool() {
@@ -223,8 +247,6 @@ function render(editing) {
   $("focus").disabled = !o;
   if (o) {
     if (editing !== $("objName")) $("objName").value = o.name;
-    for (const k of ["x", "z", "w", "d", "h", "rotation"])
-      if (editing !== $(k)) $(k).value = Number(o[k].toPrecision(12));
     const neighbors = project.objects
       .filter((n) => n.id !== o.id)
       .map((n) => ({ name: n.name, d: Math.hypot(n.x - o.x, n.z - o.z) }))
@@ -390,14 +412,9 @@ function budget(plan, assets) {
     (plan?.image.length || 0) + assets.reduce((n, a) => n + a.glb.length, 0);
   check(bytes < 90 * 1024 * 1024, "projectLarge");
 }
-$("new3D").onclick = () =>
-  openEditor(makeProject(t("untitled")), new Map(), "3d");
-$("new2D").onclick = () => {
-  creatingPlan = true;
-  $("importDlg").showModal();
-};
+$("newProject").onclick = () =>
+  openEditor(makeProject(t("untitled")), new Map(), "2d");
 $("changePlan").onclick = () => {
-  creatingPlan = false;
   $("importDlg").showModal();
 };
 $("choosePlan").onclick = () => {
@@ -408,14 +425,10 @@ receive(
   "planInput",
   async (f) => {
     const plan = await importPlan(f);
-    budget(plan, creatingPlan ? [] : project.assets);
-    if (creatingPlan) {
-      const p = makeProject(t("untitled"));
-      p.plan = plan;
-      openEditor(p, new Map(), "2d");
-    } else if (!project.plan || confirm(t("replacePlan"))) {
+    budget(plan, project.assets);
+    if (!project.plan || confirm(t("replacePlan"))) {
       project.plan = plan;
-      dirty = true;
+      markDirty();
       switchView("2d", true);
     }
   },
@@ -454,16 +467,9 @@ receive(
   },
   "badProject",
 );
-$("save").onclick = () =>
-  busy(async () => {
-    revision = await saveLocal(project, revision);
-    dirty = false;
-    stateLabel();
-    notice("saved");
-  }, "saveFailed");
 $("export").onclick = download;
 $("homeBtn").onclick = () => {
-  if (!canLeave()) return;
+  if (!project || working || !canLeave()) return;
   project = null;
   dirty = false;
   $("editor").hidden = true;
@@ -472,7 +478,7 @@ $("homeBtn").onclick = () => {
 };
 $("projectName").oninput = (e) => {
   project.name = e.target.value.trim() || t("untitled");
-  dirty = true;
+  markDirty();
   stateLabel();
 };
 $("projectName").onblur = () => {
@@ -497,7 +503,7 @@ $("scaleForm").onsubmit = (e) => {
   e.preventDefault();
   try {
     calibrate(project, ...map.points, $("meters").valueAsNumber);
-    dirty = true;
+    markDirty();
     $("scaleDlg").close();
     resetTool();
     render();
@@ -535,22 +541,16 @@ $("remove").onclick = () => {
   resetTool();
   changed();
 };
-$("transform").oninput = (e) => {
-  const o = selectedObject(), field = e.target;
-  if (!o || !field.validity.valid) return;
-  if (field.id === "objName") {
-    if (!field.value.trim()) return;
-    o.name = field.value.trim();
-  } else {
-    o[field.id] = field.valueAsNumber;
-  }
-  dirty = true;
-  render(field);
+$("objName").oninput = (e) => {
+  const name = e.target.value.trim();
+  if (!name) return;
+  selectedObject().name = name;
+  markDirty();
+  render(e.target);
 };
-$("transform").addEventListener("focusout", e => {
-  const o = selectedObject(), field = e.target;
-  if (o && field.tagName === "INPUT") field.value = field.id === "objName" ? o.name : o[field.id];
-});
+$("objName").onblur = (e) => {
+  if (selectedObject()) e.target.value = selectedObject().name;
+};
 $("transform").onsubmit = e => { e.preventDefault(); document.activeElement?.blur(); };
 window.addEventListener("beforeunload", (e) => {
   if (dirty) {

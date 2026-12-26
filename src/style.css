@@ -31,7 +31,12 @@ header {
   padding: 0.7rem clamp(1rem, 4vw, 4rem);
   justify-content: space-between;
 }
-.brand {
+button.brand, button.brand:hover:enabled {
+  background: transparent;
+  color: inherit;
+  border: none;
+  padding: 0;
+  font-weight: bold;
   font-size: 1.16rem;
   letter-spacing: -0.03em;
 }
@@ -107,7 +112,6 @@ p {
   gap: 1rem;
   margin: 1.7rem 0;
 }
-.start-options article,
 #home section,
 aside details,
 dialog {
@@ -116,13 +120,8 @@ dialog {
   border-radius: 0.55rem;
   padding: 1.2rem;
 }
-.start-options article {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-}
 .start-options button {
-  margin-top: auto;
+  min-height: 3rem;
 }
 .hint,
 small,
@@ -217,14 +216,6 @@ dialog input {
   display: block;
   width: 100%;
 }
-.number-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.15rem 0.4rem;
-}
-.number-grid label {
-  font-size: 0.84rem;
-}
 dialog {
   max-width: min(28rem, 94vw);
   color: inherit;
@@ -293,9 +284,6 @@ dialog::backdrop {
   }
   .start-options {
     grid-template-columns: 1fr;
-  }
-  .start-options article {
-    padding: 0.9rem;
   }
   .projectbar {
     gap: 0.3rem;
