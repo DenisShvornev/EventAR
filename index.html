@@ -69,7 +69,28 @@
               <button type="button" data-handle="rotate" data-tip="dragRotate" tabindex="-1">↻</button>
               <button type="button" data-handle="resize" data-tip="dragSize" tabindex="-1">⤢</button>
             </div>
-            <div id="northBadge" aria-hidden="true"><b>N</b><span id="northArrow">↑</span></div>
+            <div id="northControl">
+              <button id="northBadge" data-tip="planNorth" aria-expanded="false" aria-controls="northForm">
+                <b>N</b><span id="northArrow">↑</span>
+              </button>
+              <form id="northForm" hidden>
+                <strong data-t="planNorth"></strong>
+                <div id="northDial" data-tip="northHelp">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="#90aa9e" stroke-width="5" pathLength="72" stroke-dasharray="1 1"/>
+                    <path d="M60 2v12 M60 106v12 M2 60h12 M106 60h12" stroke="#245e4e" stroke-width="3"/>
+                    <g id="northNeedle">
+                      <path d="M60 104L50 60H70Z" fill="#92afa4"/>
+                      <path d="M60 16L48 60H72Z" fill="#c14c31"/>
+                      <circle cx="60" cy="60" r="5" fill="#fff" stroke="#245e4e" stroke-width="2"/>
+                    </g>
+                  </svg>
+                </div>
+                <label for="northAngle" data-t="northAngleLabel"></label>
+                <input id="northAngle" type="number" step="any" min="0" max="360" required>
+                <button class="primary" data-t="apply"></button>
+              </form>
+            </div>
           </div>
           <div class="caption">
             <span id="gesture"></span><span id="gridLabel"></span>
@@ -100,14 +121,6 @@
                 <button type="button" id="remove" data-t="remove"></button>
               </div>
               <small id="distances"></small>
-            </form>
-          </details>
-          <details id="northPanel">
-            <summary data-t="planNorth"></summary>
-            <p class="hint" data-t="northHelp"></p>
-            <form id="northForm">
-              <label><span data-t="northAngleLabel"></span><input id="northAngle" type="number" step="any" min="0" max="360" required></label>
-              <div class="tools"><button data-t="apply"></button><button type="button" id="pickNorth" data-t="pickNorth"></button></div>
             </form>
           </details>
           <details id="planPanel">

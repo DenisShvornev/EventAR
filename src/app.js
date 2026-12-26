@@ -63,16 +63,6 @@ const map = new PlanView($("map"), {
   select,
   positionGizmo,
   point,
-  northPoint(pos) {
-    if (!map.points.length) {
-      map.points.push(pos);
-      render();
-      return;
-    }
-    const dx = pos.x - map.points[0].x, dz = pos.z - map.points[0].z;
-    if (Math.hypot(dx, dz) * map.zoom < 3) return;
-    setNorth((Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360);
-  },
   grid: (n) => {
     $("gridLabel").textContent = t("grid") + " " + n + " " + t("m");
   },
@@ -274,11 +264,9 @@ function render(editing) {
         .join(" · ")
     : t("noPlan");
   const north = planNorth(project);
-  $("northAngle").value = String(Number(north.toFixed(5)));
   if (view === "2d") showNorth(north);
-  $("pickNorth").setAttribute("aria-pressed", String(map.mode === "north"));
   $("gesture").textContent = t(
-    map.mode === "north" ? (map.points.length ? "northSecond" : "northFirst") : map.mode === "scale"
+    map.mode === "scale"
       ? map.points.length
         ? "pointTwo"
         : "pointOne"
@@ -301,6 +289,7 @@ function showNorth(angle) {
   $("northArrow").style.transform = "rotate(" + angle + "deg)";
 }
 function switchView(next, fit = false) {
+  toggleNorth(false);
   const previous = view;
   view = next;
   resetTool();
@@ -330,23 +319,58 @@ function select(id) {
   resetTool();
   render();
 }
-function setNorth(degrees) {
-  project.northAngle = degrees % 360;
-  resetTool();
-  changed();
+const badge = $("northBadge"), dial = $("northDial"), angle = $("northAngle");
+const northForm = $("northForm");
+let dialPointer;
+function updateNeedle() {
+  if (angle.validity.valid)
+    $("northNeedle").setAttribute("transform", "rotate(" + angle.valueAsNumber + " 60 60)");
 }
-$("northForm").onsubmit = event => {
-  event.preventDefault();
-  setNorth($("northAngle").valueAsNumber);
-};
-$("pickNorth").onclick = () => {
-  if (map.mode === "north") resetTool();
-  else {
-    switchView("2d");
-    map.mode = "north";
-    $("map").scrollIntoView({block: "nearest"});
+function toggleNorth(open) {
+  dialPointer = undefined;
+  northForm.hidden = !open;
+  badge.setAttribute("aria-expanded", String(open));
+  if (open) {
+    angle.value = planNorth(project);
+    updateNeedle();
   }
-  render();
+}
+badge.onclick = () => toggleNorth(northForm.hidden);
+document.addEventListener("pointerdown", e => {
+  if (!northForm.hidden && !$("northControl").contains(e.target)) toggleNorth(false);
+});
+document.addEventListener("keydown", e => {
+  if (!northForm.hidden && e.key === "Escape") {
+    toggleNorth(false);
+    badge.focus();
+  }
+});
+function pointNeedle(e) {
+  if (e.pointerId !== dialPointer) return;
+  const rect = dial.getBoundingClientRect();
+  const dx = e.clientX - rect.left - rect.width / 2;
+  const dy = e.clientY - rect.top - rect.height / 2;
+  if (Math.hypot(dx, dy) < 5) return;
+  angle.value = Math.round(Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  updateNeedle();
+}
+dial.onpointerdown = e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  dialPointer = e.pointerId;
+  dial.setPointerCapture(e.pointerId);
+  pointNeedle(e);
+};
+dial.onpointermove = pointNeedle;
+dial.onlostpointercapture = e => {
+  if (dialPointer === e.pointerId) dialPointer = undefined;
+};
+angle.oninput = updateNeedle;
+northForm.onsubmit = e => {
+  e.preventDefault();
+  project.northAngle = angle.valueAsNumber % 360;
+  toggleNorth(false);
+  changed();
+  badge.focus({ preventScroll: true });
 };
 function point(pos) {
   map.points.push(pos);

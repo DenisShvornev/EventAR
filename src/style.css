@@ -280,7 +280,7 @@ dialog::backdrop {
   }
   .surface {
     height: 43svh;
-    min-height: 14rem;
+    min-height: 16rem;
   }
   .start-options {
     grid-template-columns: 1fr;
@@ -306,19 +306,62 @@ dialog::backdrop {
   }
 }
 .surface { position: relative; }
-#northBadge {
+#northControl {
   position: absolute;
-  right: .6rem;
-  top: .6rem;
+  right: .5rem;
+  top: .5rem;
+  z-index: 2;
+  max-width: calc(100% - 1rem);
+  background: white;
+  border-radius: .7rem;
+  box-shadow: 0 2px 12px #163c3026;
+}
+#northBadge {
   display: grid;
-  justify-items: center;
-  padding: .2rem .55rem;
-  border-radius: .4rem;
-  background: #fffffff0;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: .18rem;
+  border-radius: .7rem;
   color: #184738;
   line-height: 1;
-  pointer-events: none;
 }
+#northBadge[aria-expanded="true"] {
+  position: absolute;
+  right: 0;
+  top: 0;
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+}
+#northBadge[aria-expanded="true"] > * { display: none; }
+#northBadge[aria-expanded="true"]::after { content: "×"; }
+#northForm {
+  width: 15rem;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  padding: .7rem;
+  font-size: .9rem;
+}
+#northForm > :is(strong, label, #northDial) { grid-column: 1 / -1; }
+#northForm strong { padding-right: 2rem; }
+#northForm label { line-height: 1.15; }
+#northForm input { min-width: 0; width: 100%; }
+#northDial {
+  justify-self: center;
+  width: clamp(5rem, 19svh, 10rem);
+  aspect-ratio: 1;
+  background: #edf4ef;
+  border-radius: 50%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+#northDial:active { cursor: grabbing; }
+#northDial svg { display: block; width: 100%; pointer-events: none; }
 #northArrow { font-size: 1.65rem; }
 #arNorth {
   width: fit-content;

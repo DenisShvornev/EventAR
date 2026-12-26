@@ -14,14 +14,17 @@ export class PlanView {
     this.z = 0;
     this.zoom = 5;
     this.mode = "navigate";
+    this.touches = new Map();
     this.resize = new ResizeObserver(() => this.draw());
     this.resize.observe(node);
     node.addEventListener("pointerdown", (e) => this.start(e));
     node.addEventListener("pointermove", (e) => this.move(e));
     node.addEventListener("pointerup", (e) => this.end(e));
-    node.addEventListener("pointercancel", () => {
-      this.drag = null;
-    });
+    for (const type of ["pointercancel", "lostpointercapture"])
+      node.addEventListener(type, e => {
+        this.releaseTouch(e);
+        if (this.drag?.pointer === e.pointerId) this.drag = null;
+      });
     node.addEventListener(
       "wheel",
       (e) => {
@@ -42,10 +45,34 @@ export class PlanView {
     return {x:(o.x-this.x)*this.zoom + this.node.clientWidth/2,
       y:(o.z-this.z)*this.zoom + this.node.clientHeight/2};
   }
+  touchPair() {
+    const [a, b] = this.touches.values();
+    return {
+      clientX: (a.clientX + b.clientX) / 2,
+      clientY: (a.clientY + b.clientY) / 2,
+      distance: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+    };
+  }
+  releaseTouch(e) {
+    if (!this.touches.delete(e.pointerId) || !this.pinch) return;
+    this.pinch = null;
+    this.draw();
+  }
   start(e) {
-    if (!this.p || !e.isPrimary || e.button !== 0) return;
-    this.node.setPointerCapture(e.pointerId);
+    if (!this.p || e.button !== 0) return;
+    if (e.pointerType === "touch") {
+      if (this.touches.size >= 2) return;
+      this.node.setPointerCapture(e.pointerId);
+      this.touches.set(e.pointerId, e);
+      if (this.touches.size === 2) {
+        const pair = this.touchPair();
+        this.pinch = { anchor: this.world(pair), zoom: this.zoom, distance: pair.distance };
+        this.drag = null;
+        return;
+      }
+    } else this.node.setPointerCapture(e.pointerId);
     this.drag = {
+      pointer: e.pointerId,
       px: e.clientX,
       py: e.clientY,
       x: this.x,
@@ -54,25 +81,42 @@ export class PlanView {
     };
   }
   move(e) {
+    if (this.touches.has(e.pointerId)) {
+      this.touches.set(e.pointerId, e);
+      if (this.pinch) {
+        const pair = this.touchPair();
+        const { anchor, zoom, distance } = this.pinch;
+        this.zoom = this.clampZoom(zoom * pair.distance / distance);
+        // Keep the original world point under the moving midpoint.
+        const current = this.world(pair);
+        this.x += anchor.x - current.x;
+        this.z += anchor.z - current.z;
+        this.camera();
+        return;
+      }
+    }
     const d = this.drag;
-    if (!d || !e.isPrimary || this.mode !== "navigate") return;
+    if (!d || d.pointer !== e.pointerId || this.mode !== "navigate") return;
     this.x = d.x - (e.clientX - d.px) / this.zoom;
     this.z = d.z - (e.clientY - d.py) / this.zoom;
     this.camera();
   }
   end(e) {
     const d = this.drag;
+    this.releaseTouch(e);
+    if (!d || d.pointer !== e.pointerId) return;
     this.drag = null;
-    if (!d || !e.isPrimary) return;
     const pos = this.world(e);
     if (Math.hypot(e.clientX - d.px, e.clientY - d.py) < 6) {
-      if (this.mode === "north") this.actions.northPoint(pos);
-      else if (this.mode === "scale") this.actions.point(pos);
+      if (this.mode === "scale") this.actions.point(pos);
       else if (d.id) this.actions.select(d.id);
     }
   }
+  clampZoom(zoom) {
+    return Math.max(0.005, Math.min(800, zoom));
+  }
   magnify(factor) {
-    this.zoom = Math.max(0.005, Math.min(800, this.zoom * factor));
+    this.zoom = this.clampZoom(this.zoom * factor);
     this.draw();
   }
   fit(object) {

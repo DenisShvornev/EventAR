@@ -362,12 +362,20 @@ test("north can be marked or typed and survives save and transfer", async ({page
   await page.locator("#threeView").click();
   await page.locator("#addObject").click();
   const original = await exported(page);
-  await page.locator("#northPanel summary").click();
-  await page.locator("#pickNorth").click();
-  await page.locator("#map").click({position:{x:120,y:140}});
-  await page.locator("#map").click({position:{x:200,y:140}});
+  await page.locator("#topView").click();
+  await page.locator("#northBadge").click();
+  const box = await page.locator("#northDial").boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y - 40);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y);
+  await page.mouse.up();
   await expect(page.locator("#northAngle")).toHaveValue("90");
+  await page.locator("#northForm button").click();
   await expect(page.locator("#northArrow")).toHaveCSS("transform", "matrix(0, 1, -1, 0, 0, 0)");
+  await page.locator("#threeView").click();
+  await page.locator("#northBadge").click();
+  await expect(page.locator("#northAngle")).toHaveValue("90");
   await page.locator("#northAngle").fill("32.5");
   await page.locator("#northForm button").first().click();
   await expect(page.locator("#saveState")).toHaveText("Saved on device");
@@ -457,4 +465,40 @@ test("panning and cancelling a gizmo gesture leave the saved transform intact", 
   await page.mouse.move(h.x+70,h.y+40);
   await page.mouse.up();
   expect((await exported(page)).objects).toEqual(original.objects);
+});
+
+test("mobile pinch zoom keeps the midpoint fixed and releases without a jump", async ({browser, browserName}, info) => {
+  test.skip(browserName !== "chromium", "CDP touch input");
+  const ctx = await browser.newContext({ viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true });
+  try {
+    const page = await ctx.newPage();
+    await page.goto(info.project.use.baseURL);
+    await page.locator("#newProject").tap();
+    const map = page.locator("#map");
+    const box = await map.boundingBox();
+    const view = () => map.evaluate(el => el.getAttribute("viewBox").split(" ").map(Number));
+    const session = await ctx.newCDPSession(page);
+    const touch = (type, offsets) => session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: offsets.map((dx, id) => ({
+        id, x: box.x + box.width / 3 + dx, y: box.y + box.height / 2,
+      })),
+    });
+    const before = await view();
+    await touch("touchStart", [-35, 35]);
+    await touch("touchMove", [-70, 70]);
+    await touch("touchEnd", []);
+    const zoomed = await view();
+    expect(zoomed[2]).toBeCloseTo(before[2] / 2, 2);
+    expect(zoomed[0] + zoomed[2] / 3).toBeCloseTo(before[0] + before[2] / 3, 2);
+    await touch("touchStart", [-70, 70]);
+    await touch("touchMove", [-35, 35]);
+    await touch("touchEnd", []);
+    const restored = await view();
+    restored.forEach((value, i) => expect(value).toBeCloseTo(before[i], 2));
+    await map.tap({position:{x:50, y:80}});
+    expect(await view()).toEqual(restored);
+  } finally {
+    await ctx.close();
+  }
 });

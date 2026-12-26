@@ -67,11 +67,8 @@ const strings = {
   backPlan: ["Вернуться к плану", "Return to plan"],
   open3D: ["Открыть в 3D", "Open in 3D"],
   planNorth: ["Север на плане", "Plan north"],
-  northHelp: ["Задайте угол или укажите две точки от первой ко второй в сторону истинного севера.", "Enter an angle or mark two points from the first toward true north."],
+  northHelp: ["Поверните стрелку к северу.", "Drag the arrow toward north."],
   northAngleLabel: ["Угол от верха плана по часовой стрелке, °", "Clockwise angle from plan-up, °"],
-  pickNorth: ["Указать на плане", "Mark on plan"],
-  northFirst: ["Нажмите начальную точку для стрелки севера.", "Tap the start of the north arrow."],
-  northSecond: ["Нажмите вторую точку в сторону истинного севера.", "Tap a second point toward true north."],
   fieldHelp: [
     "Встаньте в точке (0, 0). После запуска AR направьте заднюю камеру на ориентир к истинному северу и подтвердите направление. Для автоматической ориентации можно заранее включить компас.",
     "Stand at (0, 0). After starting AR, aim the rear camera at a known true-north landmark and confirm. For automatic alignment, enable the compass before starting.",
@@ -115,8 +112,8 @@ const strings = {
   grid: ["Шаг сетки", "Grid spacing"],
   perPixel: ["м/пикс.", "m/pixel"],
   panHelp: [
-    "Тяните для обзора. Нажмите объект для выбора.",
-    "Drag to pan. Tap an object to select it.",
+    "Тяните для обзора. Сведите или разведите два пальца для масштаба.",
+    "Drag to pan. Pinch or spread two fingers to zoom.",
   ],
   orbitHelp: [
     "Тяните для вращения, двумя пальцами меняйте обзор.",
