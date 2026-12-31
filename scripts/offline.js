@@ -9,7 +9,7 @@ import {
 import { createHash } from "node:crypto";
 await mkdir("dist/licenses", { recursive: true });
 for (const [source, name] of [
-  ["LICENSE", "EventAR"],
+  ["LICENSE", "PopUpSpace"],
   ["node_modules/three/LICENSE", "Three"],
   ["node_modules/pdfjs-dist/LICENSE", "PDF-js"],
 ])

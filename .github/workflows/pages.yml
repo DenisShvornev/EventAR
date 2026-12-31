@@ -1,4 +1,4 @@
-name: Publish EventAR to GitHub Pages
+name: Publish PopUpSpace to GitHub Pages
 
 on:
   push:

@@ -105,7 +105,7 @@ const bufferViews = arrays.map((a) => {
   return { buffer: 0, byteOffset, byteLength: a.length };
 });
 const gltf = {
-  asset: { version: "2.0", generator: "EventAR examples" },
+  asset: { version: "2.0", generator: "PopUpSpace examples" },
   scene: 0,
   scenes: [{ nodes: [0] }],
   nodes: [{ mesh: 0 }],
