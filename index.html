@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#214c43" />
+    <title>PopUpSpace</title>
+  </head>
+  <body>
+    <header>
+      <button id="homeBtn" class="brand" data-tip="projects"
+        ><span class="mark" aria-hidden="true">⌖</span> PopUpSpace</button
+      >
+      <div id="release" data-build="dev">
+        <a href="https://github.com/DenisShvornev/EventAR/actions/workflows/pages.yml" target="_blank" rel="noopener"><span data-t="build"></span> <span id="buildId"></span></a>
+        <span id="releaseState" role="status"></span>
+        <button id="checkBuild" data-t="checkBuild"></button>
+        <button id="reloadBuild" data-t="reloadBuild" hidden></button>
+      </div>
+      <label class="locale"
+        ><span data-t="language"></span>
+        <select id="lang">
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+        </select></label
+      >
+    </header>
+    <main id="home">
+      <h1 data-t="projects"></h1>
+      <p data-t="homeHelp"></p>
+      <div class="start-options">
+        <button class="primary" id="newProject" data-t="newProject"></button>
+        <button id="openFile" data-t="importProject"></button>
+      </div>
+      <section>
+        <h2 data-t="onDevice"></h2>
+        <div id="recents"></div>
+        <p class="hint" data-t="backupHelp"></p>
+        <small id="offline"></small>
+      </section>
+    </main>
+    <main id="editor" hidden>
+      <div class="projectbar">
+        <label
+          ><span data-t="projectName"></span
+          ><input id="projectName" maxlength="160" required
+        /></label>
+        <small id="saveState"></small
+        ><button id="editorImport" data-t="openFile"></button
+        ><button id="export" data-t="export"></button
+        ><button id="fieldBtn" class="primary" data-t="fieldBtn"></button>
+      </div>
+      <div class="workspace">
+        <section class="viewport">
+          <div class="tools">
+            <button id="topView" data-t="topView"></button
+            ><button id="threeView" data-t="threeView"></button
+            ><button id="fit" data-t="fit"></button
+            ><button id="focus" data-t="focus"></button
+            ><button id="zoomOut" aria-label="−">−</button
+            ><button id="zoomIn" aria-label="+">+</button>
+          </div>
+          <div class="surface">
+            <svg id="map" role="img" aria-label="2D"></svg>
+            <div id="scene" hidden></div>
+            <div id="gizmo" hidden>
+              <button type="button" data-handle="translate" data-tip="dragMove" tabindex="-1">✥</button>
+              <button type="button" data-handle="rotate" data-tip="dragRotate" tabindex="-1">↻</button>
+              <button type="button" data-handle="resize" data-tip="dragSize" tabindex="-1">⤢</button>
+            </div>
+            <div id="northControl">
+              <button id="northBadge" data-tip="planNorth" aria-expanded="false" aria-controls="northForm">
+                <b>N</b><span id="northArrow">↑</span>
+              </button>
+              <form id="northForm" hidden>
+                <strong data-t="planNorth"></strong>
+                <div id="northDial" data-tip="northHelp">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="#90aa9e" stroke-width="5" pathLength="72" stroke-dasharray="1 1"/>
+                    <path d="M60 2v12 M60 106v12 M2 60h12 M106 60h12" stroke="#245e4e" stroke-width="3"/>
+                    <g id="northNeedle">
+                      <path d="M60 104L50 60H70Z" fill="#92afa4"/>
+                      <path d="M60 16L48 60H72Z" fill="#c14c31"/>
+                      <circle cx="60" cy="60" r="5" fill="#fff" stroke="#245e4e" stroke-width="2"/>
+                    </g>
+                  </svg>
+                </div>
+                <label for="northAngle" data-t="northAngleLabel"></label>
+                <input id="northAngle" type="number" step="any" min="0" max="360" required>
+                <button class="primary" data-t="apply"></button>
+              </form>
+            </div>
+          </div>
+          <div class="caption">
+            <span id="gesture"></span><span id="gridLabel"></span>
+          </div>
+        </section>
+        <aside>
+          <details open>
+            <summary data-t="objects"></summary>
+            <label
+              ><span data-t="library"></span
+              ><select id="asset"></select
+            ></label>
+            <div class="tools">
+              <button id="addObject" class="primary" data-t="add"></button
+              ><button id="modelFile" data-t="modelFile"></button>
+            </div>
+            <p class="hint" data-t="modelHelp"></p>
+            <label
+              ><span data-t="selection"></span
+              ><select id="object"></select
+            ></label>
+            <form id="transform" hidden>
+              <label
+                ><span data-t="objectName"></span
+                ><input id="objName" required maxlength="160"
+              /></label>
+              <div class="tools">
+                <button type="button" id="remove" data-t="remove"></button>
+              </div>
+              <small id="distances"></small>
+            </form>
+          </details>
+          <details id="planPanel">
+            <summary data-t="planScale"></summary>
+            <p id="planInfo"></p>
+            <button id="changePlan" data-t="planFile"></button>
+            <button id="scale" data-t="scale"></button>
+            <p class="hint" data-t="planHelp"></p>
+          </details>
+        </aside>
+      </div>
+    </main>
+    <section id="field" hidden>
+      <h1 data-t="fieldBtn"></h1>
+      <p class="field-help" id="fieldScale"></p>
+      <p id="xrState" role="status"></p>
+      <div id="worldInfo" class="field-help" hidden>
+        <strong data-t="worldTitle"></strong>
+        <p data-t="worldHelp"></p>
+        <small>8th Wall © 2026 Niantic Spatial, Inc. · <a href="./world-v1/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement &amp; warranty disclaimer</a></small>
+      </div>
+      <button id="worldExit" hidden data-t="worldExit"></button>
+      <p class="field-help" data-t="fieldHelp"></p>
+      <details class="field-help" id="compassSettings">
+        <summary data-t="useCompass"></summary>
+        <p data-t="correctionHelp"></p>
+        <form id="compassForm">
+          <label><span data-t="correction"></span><input id="headingCorrection" type="number" min="-180" max="180" step="any" required></label>
+          <button data-t="enableCompass"></button>
+        </form>
+        <p id="compassState" role="status"></p>
+      </details>
+      <div id="arNorth" hidden aria-hidden="true"><b>N</b> <span id="arNorthArrow">↑</span></div>
+      <button id="sightNorth" hidden data-t="confirmNorth"></button>
+      <div class="tools">
+        <button class="primary" id="startAR" data-t="startAR"></button>
+      </div>
+      <div class="tools">
+        <button id="field2D" data-t="backPlan"></button
+        ><button id="field3D" data-t="open3D"></button
+        ><button id="fieldExport" data-t="export"></button>
+      </div>
+      <details>
+        <summary data-t="fieldList"></summary>
+        <ul id="fieldObjects"></ul>
+      </details>
+    </section>
+    <dialog id="scaleDlg">
+      <form id="scaleForm">
+        <h2 data-t="scale"></h2>
+        <p data-t="scaleEffect"></p>
+        <label
+          ><span data-t="knownLength"></span
+          ><input id="meters" type="number" min="0.000001" step="any" required
+        /></label>
+        <div class="tools">
+          <button class="primary" data-t="apply"></button
+          ><button type="button" data-close="scaleDlg" data-t="cancel"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="importDlg">
+      <h2 data-t="planFile"></h2>
+      <p data-t="planHelp"></p>
+      <button id="choosePlan" class="primary" data-t="choose"></button>
+      <button data-close="importDlg" data-t="cancel"></button>
+    </dialog>
+    <input
+      id="planInput"
+      hidden
+      type="file"
+      accept=".png,.jpg,.jpeg,.webp,.pdf"
+    />
+    <input id="glbInput" hidden type="file" accept=".glb" /><input
+      id="projectInput"
+      hidden
+      type="file"
+      accept=".json,.eventar"
+    />
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
